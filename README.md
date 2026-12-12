@@ -30,3 +30,15 @@ Abra `/rei.html` ou entre pela página inicial. O modo funciona com arquivos est
 Observe se o jogador inicia outra partida espontaneamente. Pergunte qual decisão ele mudaria e por quê. Se as respostas citarem apenas números, reforce a história dos personagens. Se citarem Lia ou Bento, teste uma campanha do ponto de vista deles.
 
 Para avaliar receita, apresente a responsáveis ou educadores uma expansão de compra única com novas histórias e material para discussão. Valide interesse antes de integrar pagamentos. Mantenha a primeira campanha completa gratuita e sem vantagens pagas.
+
+## RPG • A Feira Livre
+
+Entre por **Explorar a vila** ou abra `/vila.html` no servidor estático indicado acima. O mapa em Canvas 2D usa módulos JavaScript locais. Clique ou toque em personagens e recursos para seguir o caminho e interagir. No teclado, use WASD ou setas e E sobre o alvo. M abre a mochila. “Ir até lá” segue a missão principal.
+
+A aventura e o Modo Rei têm salvamentos independentes. A chave local `vila-feira-1` guarda a jornada atual. A opção Nova jornada apaga apenas esse progresso após confirmação. Moedas e sats são fictícios.
+
+Execute `node src/test/aventura.test.mjs` com Node 24 para validar caminhos, bloqueio do rio e objetivos. Para verificar os finais, recarregue após assar o pão e experimente estas rotas em partidas separadas.
+
+- Reúna madeira com Bento, aceite sats e funde a guilda.
+- Contrate Bento, aceite moedas e compre a licença.
+- Escolha a caravana na conversa final. Depois encontre os três selos para liberar a capa azul.
