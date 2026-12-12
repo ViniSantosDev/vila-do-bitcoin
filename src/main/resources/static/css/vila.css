@@ -17,3 +17,15 @@ p{white-space:pre-line}
 #hint{margin:10px 0;color:#ffe2a3}
 footer{color:#b3c6cc;font-size:13px}
 @media(max-width:540px){header{flex-wrap:wrap;gap:0}section{padding:10px}main{width:94%}#stats{font-size:13px}}
+/* Vista da janela ao acordar */
+.morning::before{
+  content:"";display:block;height:76px;margin-bottom:16px;
+  border:5px solid #704632;outline:2px solid #d79658;
+  background:
+    linear-gradient(90deg,transparent 48%,#704632 48% 52%,transparent 52%),
+    linear-gradient(transparent 46%,#704632 46% 54%,transparent 54%),
+    linear-gradient(23deg,#407457 29%,transparent 29%),
+    linear-gradient(-17deg,#5b9060 32%,transparent 32%),
+    radial-gradient(circle at 68% 55%,#fff6ab 0 19px,transparent 20px),
+    linear-gradient(#729ada,#ffbd84 60%,#fff8b7);
+}
