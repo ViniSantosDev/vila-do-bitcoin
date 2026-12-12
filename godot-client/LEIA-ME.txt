@@ -1,0 +1,25 @@
+VILA DO BITCOIN • primeira versão jogável para computador
+
+Extraia a pasta inteira. Mantenha VilaDoBitcoin.pck junto ao executável.
+Windows 64 bits • abra VilaDoBitcoin.exe.
+Linux x86_64 • execute ./VilaDoBitcoin.x86_64. Se necessário, dê permissão
+com chmod +x VilaDoBitcoin.x86_64. Requer driver gráfico com OpenGL 3.3.
+
+WASD ou setas para andar, Shift para correr, E para interagir.
+Nos menus, use setas e Enter ou clique nas opções. Esc volta.
+I abre a mochila e permite salvar e sair. M abre o guia.
+
+Primeiro dia
+1. Caminhe para baixo até um canteiro. Use E, escolha trigo e confirme.
+2. Use E outra vez para regar. Repita em mais um canteiro.
+3. Procure Bento perto da oficina, abaixo e à direita da horta. Trabalhe.
+4. Entre pela porta da cabana ao norte e use a cama à esquerda.
+5. Leia o boletim. Saia pela parte inferior do quarto e colha com E.
+6. Atravesse a ponte para vender a Nina. O duque fica ao sul da feira.
+7. Use a bancada à direita da cama para reformar a casa.
+
+Objetivo • chegue ao Solar e guarde 1.000 sats. Todos os valores são fictícios.
+O jogo salva localmente após ações. Encerre pelo menu para salvar a posição.
+Windows • %APPDATA%\Godot\app_userdata\Vila do Bitcoin\jornada.save
+Linux • ~/.local/share/godot/app_userdata/Vila do Bitcoin/jornada.save
+O cliente é independente da versão web.

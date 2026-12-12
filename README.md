@@ -53,3 +53,19 @@ Abra `/vila.html?fazenda` ou use o botão na aventura. O mapa é compartilhado, 
 4. Melhore a casa três vezes e acumule 1.000 sats. A rotina continua após a meta. O painel Patrimônio registra os últimos sete fechamentos antes da cobrança noturna.
 
 Para testar, use `node src/test/safra.test.mjs` com Node 24. A simulação cobre 120 dias e usa sorteios controlados, sem relógio externo.
+
+## Cliente nativo em Godot
+
+Abra `godot-client/project.godot` no Godot 4.7.2 padrão e pressione F5. O primeiro capítulo para desktop roda offline. Veja [controles e roteiro](godot-client/LEIA-ME.txt). A posição dos moradores muda com a hora. O tempo avança ao gastar energia, e dormir sorteia o próximo evento. A economia e o salvamento são independentes da versão web.
+
+Com o Godot no PATH, execute dentro de `godot-client`:
+
+```sh
+godot --headless --editor --quit
+godot --headless --script tests/jornada.gd -- --test
+mkdir -p build/windows build/linux
+godot --headless --export-release Windows
+godot --headless --export-release Linux
+```
+
+A exportação precisa dos modelos oficiais da mesma versão. Distribua o executável com o PCK e os avisos de licença do Godot. O teste usa coordenadas para interagir com os locais e verifica colisões na ponte. Por padrão não lê nem grava o save. Para testar persistência no Linux use um diretório descartável com `XDG_DATA_HOME=$(mktemp -d) VILA_TEST_SAVE=1` antes do comando de teste.

@@ -1,0 +1,281 @@
+extends Node2D
+
+const Economy = preload("res://economia.gd")
+const Art = preload("res://arte.gd")
+const SAVE = "user://jornada.save"
+const PEOPLE = ["Bento","Nina","Duque"]
+const COLORS = ["a35937","c44b49","765195"]
+const TREES = [Vector2(100,270),Vector2(155,215),Vector2(200,115),Vector2(408,174),Vector2(440,334),Vector2(477,378),Vector2(146,424),Vector2(700,339),Vector2(950,229),Vector2(754,485),Vector2(200,520),Vector2(980,470)]
+@onready var hero = $Morador
+@onready var cam = $Morador/Camera2D
+var game = Economy.new()
+var d = game.data
+var inside = false
+var hud = Control.new()
+var t = 0.0
+var facing = Vector2.DOWN
+var near = ""
+var slot = 0
+var title = ""
+var body = ""
+var choices = []
+var cursor = 0
+var toast = ""
+var duration = 0.0
+var swing = 0.0
+var tool = ""
+var audio = AudioStreamPlayer.new()
+var shift = 0.0
+var art = Art.new()
+var test_mode = "--test" in OS.get_cmdline_user_args()
+
+func wall(pos, size, parent = null):
+	var shape = CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = size
+	if parent == null:
+		parent = StaticBody2D.new()
+		parent.position = pos
+		add_child(parent)
+	parent.add_child(shape)
+
+func _ready():
+	wall(Vector2.ZERO,Vector2(14,9),hero)
+	for r in [Rect2(0,0,1120,55),Rect2(0,606,1120,54),Rect2(0,0,48,660),Rect2(1072,0,48,660),Rect2(526,0,86,244),Rect2(526,314,86,346),Rect2(240,132,120,79),Rect2(335,460,120,68),Rect2(740,145,120,63),Rect2(841,388,120,67),Rect2(1390,64,420,48),Rect2(1390,297,420,35),Rect2(1390,80,25,222),Rect2(1785,80,25,222),Rect2(1430,120,62,68),Rect2(1660,125,89,48),Rect2(1540,186,105,39)]:
+		wall(r.get_center(),r.size)
+	for tree in TREES:
+		wall(tree,Vector2(24,15))
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	$Interface.add_child(hud)
+	hud.draw.connect(draw_hud)
+	enter(false,Vector2(300,248))
+	if not test_mode:
+		load_game()
+	add_child(audio)
+	art.init(self)
+	find_near()
+
+func enter(room, pos):
+	inside = room
+	hero.position = pos
+	cam.limit_left = 1280 if room else 0
+	cam.limit_right = 1920 if room else 1120
+	cam.limit_top = 0
+	cam.limit_bottom = 360 if room else 660
+	cam.reset_smoothing()
+	cam.force_update_scroll()
+
+func save_game():
+	if test_mode:
+		return
+	var file = FileAccess.open(SAVE+".tmp",FileAccess.WRITE)
+	if file:
+		file.store_var([d,inside,hero.position])
+		file.close()
+		if DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE+".tmp"),ProjectSettings.globalize_path(SAVE)) == OK:
+			return
+	message("Falha ao salvar. Confira o espaço em disco.")
+
+func load_game():
+	if not FileAccess.file_exists(SAVE):
+		return
+	var file = FileAccess.open(SAVE,FileAccess.READ)
+	if file:
+		var saved = file.get_var()
+		if saved is Array and saved.size()==3 and saved[0] is Dictionary and saved[0].has_all(d.keys()) and saved[2] is Vector2:
+			d.merge(saved[0],true)
+			enter(saved[1],saved[2])
+
+func _notification(what):
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
+		save_game()
+
+func plot(i):
+	return Vector2(214+(i%3)*54,365+floori(i/3.0)*46)
+
+func npc(i):
+	return [Vector2(392,424),Vector2(800,239),Vector2(899,486)][i]+Vector2(shift*42-20,0)
+
+func find_near():
+	var sites = {"Entrar":Vector2(300,207)}
+	if inside:
+		sites = {"Sair":Vector2(1600,289),"Dormir":Vector2(1461,189),"Reformar":Vector2(1700,175),"Diário":Vector2(1590,226)}
+	else:
+		for i in 3:
+			sites[PEOPLE[i]] = npc(i)
+		for i in 6:
+			sites[str(i)] = plot(i)
+	near = ""
+	var best = 41.0
+	for key in sites:
+		var dist = sites[key].distance_to(hero.position)
+		if dist<best:
+			best = dist
+			near = key
+	if near.is_valid_int():
+		slot = int(near)
+		near = "Canteiro"
+
+func _physics_process(delta):
+	t += delta
+	shift = move_toward(shift,clampf((d.hour-10)/8.0,0,1),delta*0.55)
+	duration -= delta
+	swing -= delta
+	var axis = Vector2.ZERO
+	if title.is_empty():
+		axis = Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+		axis += Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+	if axis.length()>0:
+		facing = axis.normalized()
+	hero.velocity = axis.normalized()*(180 if Input.is_key_pressed(KEY_SHIFT) else 105)
+	hero.move_and_slide()
+	find_near()
+	queue_redraw()
+	hud.queue_redraw()
+
+func chime(freq):
+	var wav = AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = 22050
+	var samples = PackedByteArray()
+	samples.resize(8820)
+	for i in 4410:
+		var amp = 3200.0 * (1-i/4410.0)
+		samples.encode_s16(i*2,int(amp*sin(TAU*freq*i/22050.0)))
+	wav.data = samples
+	audio.stream = wav
+	audio.play()
+
+func message(text):
+	toast = text
+	duration = 3.0
+
+func panel(heading, text, buttons=[]):
+	chime(440)
+	title = heading
+	body = text
+	choices = buttons + [["Voltar","close"]]
+	cursor = 0
+
+func diary():
+	panel("Mochila   •   %d XP" % d.xp,
+		"Enxada, regador e foice automáticos\n%d sementes   •   %d trigo   •   %d abóboras\n%d moedas   •   %d sats   •   100 sats = %d moedas\n%s\n%s" % [d.seeds,d.wheat,d.pumpkin,d.coins,d.sats,d.rate,
+		"Guardião da vila" if d.trophy else "Meta: Solar + 1.000 sats. Saldos fictícios.",game.note()],
+		[["Mapa e controles","help"],["Salvar e sair","quit"]])
+
+func interact():
+	match near:
+		"Entrar": enter(true,Vector2(1600,257))
+		"Sair": enter(false,Vector2(300,240))
+		"Diário": diary()
+		"Reformar":
+			if d.house<3:
+				panel("Bancada de obras","Cada reforma dá +2 de energia por dia e aumenta o imposto sobre a casa.",[["Construir %s • %d moedas" % [game.HOMES[d.house+1],game.upgrade()],"ampliar"]])
+			else:
+				panel("Solar","Sua casa chegou ao nível máximo.")
+		"Dormir":
+			panel("Encerrar o dia?", "Plantas regadas crescem durante a noite. A energia volta ao máximo.\n"+(game.note() if d.pending else ""),[["Dormir até amanhã","sleep"]])
+		"Bento":
+			panel("Bento   •   Carpintaria","Tenho móveis para entregar. Pode me ajudar com um turno?",[["Trabalhar   −2 energia   +%d moedas" % (5*d.scale),"trabalho"]])
+		"Nina":
+			panel("Nina   •   Feira do rio","Trigo %d   •   Abóbora %d   •   100 sats = %d moedas\nA cotação fictícia muda diariamente. Pode cair." % [3*d.scale,5*d.scale,d.rate], [
+				["Vender a colheita   +%d moedas" % game.sale(),"vender"],["Comprar semente   −%d" % d.scale,"semente"],["Guardar 100 sats   −%d" % d.rate,"guardar"],["Trocar 100 sats   +%d" % d.rate,"trocar"]])
+		"Duque":
+			panel("Duque   •   Decreto real",game.note(),[["Pagar %d moedas" % game.cost(),"pagar"],["Serviço comunitário   −2 energia","serviço"]] if d.pending else [])
+		"Canteiro":
+			var bed = d.beds[slot]
+			if bed==null:
+				panel("Canteiro %d   •   %d sementes" % [slot+1,d.seeds],"Plantar, regar ou colher custa 1 energia. Use E outra vez para regar após o plantio.",[["Trigo   •   1 noite   •   rende 2","trigo"],["Abóbora   •   2 noites   •   rende 3","abóbora"]])
+			elif bed.left==0:
+				do_action("colher")
+			elif bed.wet:
+				message("Regado • %d noite(s) até colher." % bed.left)
+			else:
+				do_action("regar")
+		_: message("Aproxime-se para interagir. M abre o mapa.")
+
+func do_action(action):
+	var old_energy = d.energy
+	message(game.act(action,slot))
+	chime(660 if action!="regar" else 520)
+	if old_energy>d.energy:
+		tool = action
+		swing = 0.42
+	save_game()
+
+func choose(action):
+	title = ""
+	match action:
+		"close": pass
+		"quit":
+			save_game()
+			get_tree().quit()
+		"help":
+			panel("Guia da vila","WASD ou setas • Shift corre • E interage\nI mochila • M guia • Esc volta • Enter confirma\n\nNorte • cabana, cama e reformas\nSul • horta e oficina de Bento\nLeste • atravesse a ponte até a feira de Nina\nSudeste • duque e impostos")
+		"sleep":
+			game.sleep_day()
+			enter(true,Vector2(1464,205))
+			panel("Dia %d   •   %s" % [d.day,game.EVENTS[d.event]],d.last+game.note())
+			save_game()
+		_: do_action(action)
+
+func _unhandled_input(e):
+	if not title.is_empty() and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+		for i in choices.size():
+			if button(i).has_point(e.position):
+				choose(choices[i][1])
+				break
+		return
+	if not e is InputEventKey or not e.pressed or e.echo:
+		return
+	if not title.is_empty():
+		match e.keycode:
+			KEY_ESCAPE,KEY_I: title = ""
+			KEY_UP,KEY_W: cursor = posmod(cursor-1,choices.size())
+			KEY_DOWN,KEY_S: cursor = (cursor+1)%choices.size()
+			KEY_E,KEY_ENTER,KEY_SPACE: choose(choices[cursor][1])
+		return
+	match e.keycode:
+		KEY_E,KEY_SPACE: interact()
+		KEY_I,KEY_ESCAPE: diary()
+		KEY_M: choose("help")
+
+func _draw():
+	art.paint()
+
+func text_at(x,y,text,size=13,color="fff1ce"):
+	hud.draw_string(ThemeDB.fallback_font,Vector2(x,y),text,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(color))
+
+func button(i):
+	return Rect2(125,299-(choices.size()-i)*28,390,25)
+
+func draw_hud():
+	var ink = Color("152339f5")
+	if d.hour>=16 and not inside:
+		hud.draw_rect(Rect2(0,0,640,360),Color(0.13,0.07,0.32,(d.hour-15)*0.065))
+	hud.draw_rect(Rect2(10,9,620,30),ink)
+	text_at(21,29,"DIA %02d   %02d:00     %s    •    Energia %d/%d" % [d.day,d.hour,game.HOMES[d.house],d.energy,game.capacity()])
+	text_at(432,29,"%d moedas    %d sats" % [d.coins,d.sats],14,"ffce68")
+	var hint = "WASD mover   Shift correr   E ação   I mochila   M guia"
+	if d.day==1 and d.xp==0 and not inside:
+		hint = "WASD • Caminhe até a horta ao sul e use E.  M • Guia"
+	if near!="":
+		hint = "[E]  "+near+"       [I]  Mochila       [M]  Guia"
+	if duration>0:
+		hint = toast
+	hud.draw_rect(Rect2(10,324,620,27),ink)
+	text_at(22,343,hint)
+	if d.pending:
+		hud.draw_rect(Rect2(453,44,177,22),Color("923d37"))
+		text_at(462,60,"Decreto • "+game.EVENTS[d.event],12)
+	if title.is_empty():
+		return
+	hud.draw_rect(Rect2(0,0,640,360),Color("09122588"))
+	hud.draw_rect(Rect2(105,49,430,262),Color("e5b875"))
+	hud.draw_rect(Rect2(108,52,424,256),Color("1c2c41"))
+	text_at(125,80,title,19,"ffcf73")
+	hud.draw_multiline_string(ThemeDB.fallback_font,Vector2(125,104),body,HORIZONTAL_ALIGNMENT_LEFT,390,13,-1,Color("fff1ce"))
+	for i in choices.size():
+		var r = button(i)
+		hud.draw_rect(r, Color("ffcd68") if cursor==i else Color("354960"))
+		text_at(r.position.x+9,r.position.y+17,choices[i][0],13,"19283c" if cursor==i else "fff1ce")
