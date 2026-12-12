@@ -69,3 +69,9 @@ godot --headless --export-release Linux
 ```
 
 A exportação precisa dos modelos oficiais da mesma versão. Distribua o executável com o PCK e os avisos de licença do Godot. O teste usa coordenadas para interagir com os locais e verifica colisões na ponte. Por padrão não lê nem grava o save. Para testar persistência no Linux use um diretório descartável com `XDG_DATA_HOME=$(mktemp -d) VILA_TEST_SAVE=1` antes do comando de teste.
+
+### Correio da vila
+
+Pressione C ao ar livre para disputar uma prova de charrete. O correio empresta a primeira viagem paga. Novas entregas pagas exigem veículo e licença. O treino é gratuito. Cada dia de jogo permite um prêmio. Ouro, prata e bronze concedem 3, 2 e 1 pontos de reputação. As próximas rotas abrem com 3 e 6 pontos. Os recordes e a sombra ficam no save local. Corridas em andamento não são retomadas ao fechar o jogo.
+
+Teste em godot-client com `godot --headless --script tests/correio.gd -- --test`. O teste conduz o corpo físico pelas três rotas e verifica tempo, pausa, reputação, prêmios, vencimento e renovação.
