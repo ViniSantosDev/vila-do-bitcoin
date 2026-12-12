@@ -75,3 +75,9 @@ A exportação precisa dos modelos oficiais da mesma versão. Distribua o execut
 Pressione C ao ar livre para disputar uma prova de charrete. O correio empresta a primeira viagem paga. Novas entregas pagas exigem veículo e licença. O treino é gratuito. Cada dia de jogo permite um prêmio. Ouro, prata e bronze concedem 3, 2 e 1 pontos de reputação. As próximas rotas abrem com 3 e 6 pontos. Os recordes e a sombra ficam no save local. Corridas em andamento não são retomadas ao fechar o jogo.
 
 Teste em godot-client com `godot --headless --script tests/correio.gd -- --test`. O teste conduz o corpo físico pelas três rotas e verifica tempo, pausa, reputação, prêmios, vencimento e renovação.
+
+### Fronteiras • Alianças da vila
+
+No cliente Godot, V abre viagens e objetivos. A campanha conecta pecuária, pesca de precisão, extração de minério e comércio regional. A escolha no conselho altera os decretos pelos dias seguintes. A construção usa peças decorativas posicionadas livremente, com limite de 12 por área. O banco simula indisponibilidade de custódia a cada quinto dia. Não há chaves ou fundos reais.
+
+Execute `godot --headless --script tests/fronteiras.gd -- --test` em godot-client. O teste cobre as áreas interativas, produção, pesca, estações, banco e ambos os pactos. O save é compartilhado com o cliente anterior, sem garantia de leitura dos campos novos por versões antigas.

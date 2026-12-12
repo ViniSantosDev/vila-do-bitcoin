@@ -11,6 +11,8 @@ const TREES = [Vector2(100,270),Vector2(155,215),Vector2(200,115),Vector2(408,17
 var race = preload("res://rotas.gd").new()
 var game = Economy.new()
 var d = game.data
+var front
+var journey
 var inside = false
 var hud = Control.new()
 var t = 0.0
@@ -49,6 +51,8 @@ func _ready():
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	$Interface.add_child(hud)
 	hud.draw.connect(draw_hud)
+	front=preload("res://fronteiras.gd").new(d)
+	journey=preload("res://viagem.gd").new(self)
 	enter(false,Vector2(300,248))
 	if not test_mode:
 		load_game()
@@ -64,6 +68,10 @@ func enter(room, pos):
 	cam.limit_right = 1920 if room else 1120
 	cam.limit_top = 0
 	cam.limit_bottom = 360 if room else 660
+	if d.zone:
+		cam.limit_left=2000+700*d.zone
+		cam.limit_right=cam.limit_left+640
+		cam.limit_bottom=360
 	cam.reset_smoothing()
 	cam.force_update_scroll()
 
@@ -84,7 +92,7 @@ func load_game():
 	var file = FileAccess.open(SAVE,FileAccess.READ)
 	if file:
 		var saved = file.get_var()
-		if saved is Array and saved.size()==3 and saved[0] is Dictionary and saved[0].has_all(d.keys()) and saved[2] is Vector2:
+		if saved is Array and saved.size()==3 and saved[0] is Dictionary and saved[0].has_all(["day","house","energy","beds","coins","sats"]) and saved[2] is Vector2:
 			d.merge(saved[0],true)
 			enter(saved[1],saved[2])
 
@@ -103,9 +111,12 @@ func npc(i):
 
 func find_near():
 	var sites = {"Entrar":Vector2(300,207),"Correio":Vector2(325,309)}
-	if inside:
+	if d.zone:
+		sites=journey.sites()
+	elif inside:
 		sites = {"Sair":Vector2(1600,289),"Dormir":Vector2(1461,189),"Reformar":Vector2(1700,175),"Diário":Vector2(1590,226)}
 	else:
+		sites.merge(journey.sites())
 		for i in 3:
 			sites[PEOPLE[i]] = npc(i)
 		for i in 6:
@@ -127,7 +138,11 @@ func _physics_process(delta):
 	duration -= delta
 	swing -= delta
 	var axis = Vector2.ZERO
-	if title.is_empty() and (not race.active or race.countdown<=0):
+	if front.fishing:
+		front.clock+=delta
+		if front.clock>6:
+			message(front.reel())
+	if not front.fishing and title.is_empty() and (not race.active or race.countdown<=0):
 		axis = Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 		axis += Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	if axis.length()>0:
@@ -201,6 +216,9 @@ func diary():
 		[["Mapa e controles","help"],["Salvar e sair","quit"]])
 
 func interact():
+	if near in front.SPOTS[d.zone] and not inside:
+		journey.route(near)
+		return
 	match near:
 		"Correio": garage()
 		"Entrar": enter(true,Vector2(1600,257))
@@ -234,7 +252,16 @@ func interact():
 
 func do_action(action):
 	var old_energy = d.energy
+	var old_bed=d.beds[slot]
 	message(game.act(action,slot))
+	if old_energy>d.energy:
+		if action=="colher" and front.season()==2:
+			d["wheat" if old_bed.wheat else "pumpkin"]+=1
+			message("Outono • +1 alimento extra")
+		if action in ["trigo","abóbora"]:
+			if front.season()==1: d.beds[slot].wet=false
+			if d.well: d.beds[slot].wet=true
+			message("Solo regado." if d.beds[slot].wet else "Regue antes de dormir.")
 	chime(660 if action!="regar" else 520)
 	if old_energy>d.energy:
 		tool = action
@@ -243,6 +270,9 @@ func do_action(action):
 
 func choose(action):
 	title = ""
+	if action.begins_with(":"):
+		journey.route(action.substr(1))
+		return
 	match action:
 		"garagem": garage()
 		"comprar":
@@ -265,11 +295,12 @@ func choose(action):
 			save_game()
 			get_tree().quit()
 		"help":
-			panel("Guia da vila","WASD ou setas • Shift corre • E interage • C correio\nI mochila • M guia • Esc volta • Enter confirma\n\nNorte • cabana, cama e reformas\nSul • horta e oficina de Bento\nLeste • atravesse a ponte até a feira de Nina\nSudeste • duque e impostos")
+			panel("Guia da vila","WASD ou setas • Shift corre • E interage • C correio\nV fronteiras • I mochila • M guia • Esc volta\n\nOeste • curral   |   Norte • casa   |   Rio • pesca\nSul • horta e oficina de Bento\nLeste • feira e banco   |   Sul da feira • conselho\nSudeste • duque e impostos")
 		"sleep":
 			game.sleep_day()
+			var overnight=front.dawn()
 			enter(true,Vector2(1464,205))
-			panel("Dia %d   •   %s" % [d.day,game.EVENTS[d.event]],d.last+game.note())
+			panel("Dia %d   •   %s" % [d.day,game.EVENTS[d.event]],d.last+game.note()+"\n"+overnight+"\n"+front.season_note())
 			save_game()
 		_: do_action(action)
 
@@ -281,6 +312,13 @@ func _unhandled_input(e):
 				break
 		return
 	if not e is InputEventKey or not e.pressed or e.echo:
+		return
+	if front.fishing:
+		if e.keycode in [KEY_E,KEY_SPACE]:
+			message(front.reel())
+			save_game()
+		elif e.keycode==KEY_ESCAPE:
+			front.fishing=false
 		return
 	if not title.is_empty():
 		match e.keycode:
@@ -295,8 +333,9 @@ func _unhandled_input(e):
 			panel("Pausa","A entrega está suspensa.",[["Continuar","close"],["Abandonar entrega","abandonar"]])
 		return
 	match e.keycode:
+		KEY_V: journey.route("menu")
 		KEY_C:
-			if not inside: garage()
+			if not inside and not d.zone: garage()
 		KEY_E,KEY_SPACE: interact()
 		KEY_I,KEY_ESCAPE: diary()
 		KEY_M: choose("help")
@@ -317,11 +356,11 @@ func draw_hud():
 	hud.draw_rect(Rect2(10,9,620,30),ink)
 	text_at(21,29,"DIA %02d   %02d:00     %s    •    Energia %d/%d" % [d.day,d.hour,game.HOMES[d.house],d.energy,game.capacity()])
 	text_at(432,29,"%d moedas    %d sats" % [d.coins,d.sats],14,"ffce68")
-	var hint = "WASD mover   Shift correr   E ação   C correio   I mochila   M guia"
-	if d.day==1 and d.xp==0 and not inside:
-		hint = "C • Correr de charrete     WASD • Mover     E • Interagir     M • Guia"
+	var hint = "WASD mover   Shift correr   E ação   C correio   I mochila   V viagens"
+	if d.day==1 and d.xp==0 and not inside and not d.zone:
+		hint = "V • Fronteiras    C • Corrida    WASD • Mover    E • Ação    M • Guia"
 	if near!="":
-		hint = "[E]  "+near+"       [I]  Mochila       [M]  Guia"
+		hint = "[E]  "+near+"       [I]  Mochila       [V]  Viagens"
 	if duration>0:
 		hint = toast
 	hud.draw_rect(Rect2(10,324,620,27),ink)
@@ -338,6 +377,15 @@ func draw_hud():
 	elif d.pending:
 		hud.draw_rect(Rect2(453,44,177,22),Color("923d37"))
 		text_at(462,60,"Decreto • "+game.EVENTS[d.event],12)
+	if not race.active:
+		hud.draw_rect(Rect2(10,42,256,21),ink)
+		text_at(16,57,"%s  •  %s  •  Fome %d/3" % [front.REGIONS[d.zone],front.SEASONS[front.season()],3-d.hunger],11)
+	if front.fishing:
+		hud.draw_rect(Rect2(110,236,420,76),ink)
+		text_at(130,257,"Pesca  •  E na faixa verde     %.1f s" % (6-front.clock))
+		hud.draw_rect(Rect2(130,270,380,17),Color("745969"))
+		hud.draw_rect(Rect2(130+380*(front.mark-front.width()),270,760*front.width(),17),Color("68c990"))
+		hud.draw_rect(Rect2(128+380*front.pointer(),266,4,25),Color.WHITE)
 	if title.is_empty():
 		return
 	hud.draw_rect(Rect2(0,0,640,360),Color("09122588"))
