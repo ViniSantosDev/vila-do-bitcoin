@@ -52,3 +52,11 @@ pessoal continua disponível. Toda a economia é simulada.
 A nova versão usa o mesmo save da anterior. Faça uma cópia do arquivo
 jornada.save antes de alternar entre versões. A versão antiga não conhece
 as regiões novas.
+
+EDIÇÃO ATELIER • Arte e som
+O protagonista tem caminhada de frente, costas e lado. Os retratos mudam
+com o contexto da conversa. Espaço revela o texto e avança páginas.
+PgUp volta ao texto anterior. Enter ou E confirma a opção selecionada.
+F8 silencia tudo. F9 abre os volumes de música, ambiente e efeitos.
+A opção de texto instantâneo também fica em F9. O ajuste é salvo à parte
+da jornada. Ao receber uma atualização, preserve jornada.save.

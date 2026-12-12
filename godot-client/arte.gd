@@ -19,72 +19,64 @@ func label(x,y,s):
 	box(x-w-5,y-13,w*2+10,17,"203143eb")
 	g.draw_string(ThemeDB.fallback_font,Vector2(x-w,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("ffedba"))
 
+const INTERIOR = preload("res://art/interior.webp")
+const FOREST = preload("res://art/bosque.webp")
+const PEOPLE = preload("res://art/moradores.webp")
+const STEPS = preload("res://art/passos.webp")
+const PROPS = preload("res://art/objetos.webp")
+
+func sprite(sheet, index, columns, p, size, flip=false, tint=Color.WHITE):
+	var w=sheet.get_width()/columns
+	var src=Rect2((index%columns)*w,floori(float(index)/columns)*w,w,w)
+	var dst=Rect2((p-Vector2(size.x/2,size.y)).round(),size)
+	if flip: dst.size.x*=-1
+	g.draw_texture_rect_region(sheet,dst,src,tint)
+
+func prop(i,x,y,size,flip=false):
+	sprite(PROPS,i,4,Vector2(x,y),Vector2.ONE*size,flip)
+
 func tree(x,y):
-	box(x-21,y-6,44,12,"52763e")
-	box(x-6,y-30,12,32,"694733")
-	for i in 3:
-		var w=27-6*i
-		var a=y-35-14*i
-		box(x-w,a,2*w,21,"205748")
-		box(x-w+3,a-5,2*w-6,21,"327555")
-		box(x-w+5,a-7,w,17,"479657")
-		box(x-w+7,a-8,w-3,5,"7cbb5d")
-		box(x+w-12,a+3,6,9,"2a694e")
+	var pine=g.d.zone==3 or int(x+y)%3==0
+	var width=78 if pine else 94
+	var tint=Color.WHITE
+	var p=g.hero.position
+	if p.y<y+3 and p.y>y-98 and abs(p.x-x)<47: tint.a=.62
+	if g.d.zone==3 or g.front.season()==3: tint=Color(0.86,1,1.25,tint.a)
+	elif g.front.season()==2: tint=Color(1.35,0.86,0.65,tint.a)
+	sprite(FOREST,5 if pine else 4,3,Vector2(x,y+10),Vector2(width,96),false,tint)
 
-func house(x,y,roof,name,n):
-	box(x-69,y-8,144,20,"587c42")
-	box(x-60,y-66,120,66,"70463a")
-	box(x-55,y-57,110,50,"ffe0a3")
-	for i in 4:
-		box(x-55,y-50+i*12,110,2,"e9b57b")
-	box(x-14,y-39,28,41,"55323a")
-	box(x-10,y-36,20,36,"975637")
-	box(x+4,y-20,4,4,"f9c947")
-	for dx in [-46,24]:
-		box(x+dx,y-42,22,24,"663d32")
-		box(x+dx+3,y-39,16,18,"ffd768")
-		box(x+dx+9,y-39,3,18,"a65d3b")
-		box(x+dx,y-31,22,3,"a65d3b")
-		box(x+dx-2,y-18,26,4,"935039")
-	box(x+34,y-99,14,34,"734137")
-	for i in 4:
-		box(x+38+sin(g.t+i)*6,y-103-fmod(g.t*10+9*i,37),7,7,"fffbe6a0")
-	for i in 6:
-		var w=69-i*5
-		var a=y-60-i*7
-		box(x-w,a,2*w,11,"67333a")
-		box(x-w+2,a-2,2*w-4,9,roof)
-		box(x-w+2,a-2,2*w-4,2,"ffda9c66")
-		for j in range(6,2*w-5,14):
-			box(x-w+j,a,2,6,"451e302e")
-	for i in n:
-		box(x-29+i*23,y-81,13,14,"5d3334")
-		box(x-26+i*23,y-78,7,8,"ffd36a")
-	label(x,y-67,name)
+func house(x,y,index,name,n):
+	var width=150+n*5
+	sprite(FOREST,index,3,Vector2(x,y+15),Vector2(width,133+n*5))
+	if index==0:
+		for k in 4:
+			var age=fmod(g.t*0.43+k*0.25,1.0)
+			g.draw_circle(Vector2(x-40+sin(age*6+g.t)*5,y-95-age*28),2+age*5,Color(1,0.94,0.82,0.44*(1-age)))
+		for j in n:
+			prop(0,x-53+18*j,y+11,21)
+	if not name.is_empty() and g.hero.position.distance_to(Vector2(x,y))<100:
+		label(x,y-84,name)
 
-func person(p,color,moving,look=Vector2.DOWN):
-	var x=p.x
-	var y=p.y
-	var step=round(sin(g.t*18)*3) if moving else 0
-	box(x-11,y-3,22,7,"16252d55")
-	for k in [-1,1]:
-		box(x+k*4-3,y-9+k*step,6,10,"352636")
-	y-=abs(step)
-	box(x-10,y-21,20,15,"382436")
-	box(x-8,y-20,16,12,color)
-	box(x-8,y-12,16,3,"633b32")
-	box(x-2,y-12,4,3,"ffdc70")
-	for k in [-1,1]:
-		box(x+k*10-2,y-17-k*step,4,7,"ffc893")
-	box(x-10,y-35,20,15,"402436")
-	if look.y> -0.9:
-		box(x-8+look.x*2,y-31,16,10,"ffbf89")
-		for dx in [-4,3]:
-			box(x+dx+look.x*4,y-29,2,4,"352033")
-	box(x-9,y-40,18,8,color)
-	box(x-13,y-34,26,4,color)
-	box(x-8,y-39,13,2,"ffffff66")
-	box(x-9,y-36,18,2,"ffd17e")
+func person(p,index,moving,look=Vector2.DOWN):
+	var hero=index==5
+	var step=g.t*(15 if hero and g.hero.velocity.length()>110 else 10)
+	var hop=abs(sin(step*PI/2))*3 if moving else int(sin(g.t*2.5+index)>0.65)
+	box(p.x-11,p.y-3,22,6,"21212c55")
+	box(p.x-8,p.y-2,16,4,"19152844")
+	if hero:
+		var row=1 if abs(look.x)>0.45 else (2 if look.y<0 else 0)
+		var frame=int(step)%4 if moving else 0
+		if g.swing>0:
+			frame=1 if g.swing>0.21 else 3
+			hop+=sin(g.swing*7)*3
+		sprite(STEPS,row*4+frame,4,p+Vector2(0,4-hop),Vector2(54,54),look.x<0)
+		if moving and not g.race.active:
+			for i in 3:
+				var age=fmod(g.t*3+i/3.0,1.0)
+				var dust=p-look*(6+age*16)+Vector2((i-1)*5,-age*7)
+				g.draw_circle(dust,2.8-age*2,Color(1,0.87,0.59,0.55*(1-age)))
+	else:
+		sprite(PEOPLE,index,3,p+Vector2(0,2-hop),Vector2(47,47),p.x>g.hero.position.x+12)
 
 func cabin():
 	box(1280,0,640,360,"101b29")
@@ -94,37 +86,51 @@ func cabin():
 		for i in 5:
 			box(1425+i*74+24*(j%2),86+j*14,2,13,"915539")
 	box(1414,75,372,38,"8e4b39")
-	box(1515,234,171,54,"8e3841")
-	box(1520,239,161,44,"dc7653")
-	box(1524,243,153,36,"933c44")
-	box(1430,122,62,67,"533340")
-	box(1435,126,52,55,"e7ae65")
-	box(1441,130,40,14,"fff2cd")
-	box(1435,147,52,30,"477197")
-	box(1435,151,52,5,"88c4c4")
-	for p in [Vector2(1660,125),Vector2(1540,186)]:
-		box(p.x,p.y,89,40,"673535")
-		box(p.x,p.y,89,30,"df9850")
-		box(p.x+25,p.y+6,23,17,"ffe9b7")
+	sprite(INTERIOR,2,3,Vector2(1600,287),Vector2(177,88))
+	sprite(INTERIOR,0,3,Vector2(1461,191),Vector2(72,86))
+	sprite(INTERIOR,1,3,Vector2(1703,173),Vector2(100,70))
+	sprite(INTERIOR,3,3,Vector2(1590,225),Vector2(105,64))
+	sprite(INTERIOR,5,3,Vector2(1743,287),Vector2(60,68))
+	for i in 3:
+		var age=fmod(g.t*1.1+i*.33,1.0)
+		box(1741+sin(i*3+g.t)*3,262-age*15,2,4,"ffbf42")
+	g.draw_circle(Vector2(1744,256),37+sin(g.t*6)*2,Color("ff9b3023"))
 	for i in range(1+g.d.house):
 		box(1510+i*50,80,34,26,"543636")
 		box(1514+i*50,83,26,19,"94d7e1")
 		box(1525+i*50,83,4,19,"794039")
+	# Janela projeta luz sobre as tábuas.
+	for i in 3:
+		var x=1510+i*50
+		g.draw_colored_polygon(PackedVector2Array([Vector2(x,105),Vector2(x+28,105),Vector2(x+70,260),Vector2(x+8,260)]),Color("fff4bb0b"))
+	for x in range(1420,1780,29):
+		box(x,284,21,3,"956044")
+	for i in range(9):
+		var age=fmod(g.t*.19+i*.11,1.0)
+		g.draw_circle(Vector2(1518+i*21,155-age*45),1,Color("ffe7ac99"))
 	label(1460,118,"Cama")
 	label(1704,120,"Reformas")
 	label(1590,180,"Diário")
 	label(1600,300,"Saída")
 
 func village():
-	box(0,0,1120,660,"94bd58")
+	box(0,0,1120,660,"82ad58")
 	for i in flecks.size():
 		var p=flecks[i]
 		box(p.x,p.y,4,2,["80ae50","a8cf63","7fae56"][i%3])
 		if i%27==0:
 			box(p.x,p.y-4,4,5,"518949")
 			box(p.x-1,p.y-5,5,3,"fff0ad" if i%2 else "f9a586")
+	for i in range(1,330):
+		var pt=flecks[i]
+		prop(0,pt.x,pt.y,10+i%14)
 	for r in [Rect2(65,253,970,51),Rect2(276,190,48,84),Rect2(373,275,47,210),Rect2(777,185,44,112),Rect2(966,280,40,241),Rect2(866,477,123,44)]:
 		box(r.position.x,r.position.y,r.size.x,r.size.y,"dfb66e")
+	for i in 36:
+		var x=65+29*i
+		for y in [251,305]:
+			box(x,y+(i%4)-2,29,4,"b79755")
+			prop(0,x,y+6,15)
 	for i in 80:
 		box(80+(i*41)%930,256+(i*13)%43,6,3,"cc985e")
 	box(519,0,100,660,"edcf83")
@@ -132,6 +138,12 @@ func village():
 	box(532,0,74,660,"409fb1")
 	for i in 72:
 		box(536+(i*37)%58,fmod(i*17+g.t*14,660),12,2,"a3e5d8")
+	for i in 38:
+		for x in [518,618]:
+			var y=i*18
+			if y<239 or y>325:
+				prop(2,x+sin(y)*4,y+14,19+i%9)
+				if i%4==0: prop(1,x,y+11,30)
 	for i in 14:
 		box(513+i*8,244,8,70,"713c32")
 		box(514+i*8,246,7,65,"d99351")
@@ -150,15 +162,15 @@ func village():
 		tree(1092,i)
 	for p in g.TREES:
 		tree(p.x,p.y)
-	house(300,211,"bc4b39",g.game.HOMES[g.d.house],g.d.house)
-	house(395,528,"428083","Oficina",0)
-	house(800,208,"b67432","Feira",0)
-	house(901,455,"725487","Coroa",0)
+		prop(1,p.x-17,p.y+15,32)
+		prop(0,p.x+19,p.y+12,28)
+	house(300,211,0,g.game.HOMES[g.d.house],g.d.house)
+	house(395,528,1,"Oficina",0)
+	house(800,208,2,"Feira",0)
+	house(901,455,3,"Coroa",0)
 	if g.d.trophy:
 		box(255,92,4,50,"673333")
 		box(259,92,31,20,"ffd363")
-	for k in 10:
-		box(740+12*k,153,12,21,"ffefb3" if k%2 else "ce5345")
 	for i in 6:
 		var p=g.plot(i)
 		var bed=g.d.beds[i]
@@ -178,7 +190,7 @@ func village():
 	for i in 3:
 		if g.race.active: continue
 		var p=g.npc(i)
-		person(p,g.COLORS[i],abs(g.shift-clampf((g.d.hour-10)/8.0,0,1))>0.01)
+		person(p,i,abs(g.shift-clampf((g.d.hour-10)/8.0,0,1))>0.01)
 		label(p.x,p.y-47,g.PEOPLE[i])
 	if g.d.event==0:
 		for i in 160:
@@ -201,39 +213,33 @@ func paint():
 		cart(Vector2(325,309),false)
 		label(363,302,"C • Correio")
 	var p=g.hero.position
-	person(p,"16716c",g.hero.velocity.length()>0,g.facing)
+	person(p,5,g.hero.velocity.length()>0,g.facing)
 	if g.race.active:
 		cart(p,g.hero.velocity.length()>0)
+	if g.front.fishing:
+		var pole=p+Vector2(26,-58)
+		var hook=p+Vector2(58,5+sin(g.t*5)*2)
+		g.draw_line(p+Vector2(9,-15),pole,Color("754837"),3)
+		g.draw_line(pole,hook,Color("f9eed7"),1)
+		g.draw_arc(hook,6+fmod(g.t*8,8),0,TAU,20,Color("dbffff9e"),1)
+		box(hook.x-2,hook.y-4,5,6,"ff5735")
 	if g.swing>0:
 		var end = p+Vector2(31,-17).rotated(1.7-g.swing*5)
 		g.draw_line(p+Vector2(7,-14),end,Color("784632"),4)
 		box(end.x-6,end.y-5,12,10,"57cbea" if g.tool=="regar" else "dfd9bc")
+		var age=1-g.swing/0.42
+		for j in 8:
+			box(p.x+cos(j*4)*age*29,p.y-sin(age*PI)*(10+j*3),3,3,"9ffaff" if g.tool=="regar" else "ffda76")
+	depth()
+	if not g.inside and not g.race.active:
+		for i in 24:
+			var pt=g.cam.get_screen_center_position()+Vector2(fmod(i*137+g.t*11,660)-330,110*sin(i*36+g.t*0.41))
+			g.draw_circle(pt,1.2+sin(g.t*2+i)*0.6,Color("fffab9aa"))
 
 func cart(p, moving):
-	var x=p.x
-	var y=p.y
-	var bounce=round(sin(g.t*22)) if moving else 0
-	var side=-1 if g.facing.x<0 else 1
-	# Pônei com passada alternada e arreios.
-	var a=x+side*28
-	for k in [-1,1]:
-		box(a+k*7-2,y-11,4,12+k*2*bounce,"522e2a")
-	box(a-11,y-21,22,13,"a45939")
-	box(a+side*8-5,y-33,10,17,"854634")
-	box(a+side*11-7,y-29,14,10,"b86642")
-	box(a+side*14-5,y-24,11,6,"f7c499")
-	box(a+side*11-1,y-28,3,3,"232335")
-	box(a-4,y-23,6,16,"ffca53")
-	box(min(x,a),y-11,28,4,"663526")
-	box(x-17,y-20+bounce,34,20,"613138")
-	box(x-15,y-18+bounce,30,13,"dc8d40")
-	box(x-15,y-13+bounce,30,2,"904626")
-	for k in [-1,1]:
-		var center=Vector2(x+k*12,y)
-		g.draw_circle(center,7,Color("3b2730"))
-		g.draw_circle(center,5,Color("bd7042"))
-		var spoke=Vector2(4,0).rotated(g.t*14 if moving else 0.0)
-		g.draw_line(center-spoke,center+spoke,Color("643333"),2)
+	var bounce=round(sin(g.t*26)*2) if moving else 0
+	var left=g.facing.x<0 and moving
+	prop(10,p.x+(-17 if left else 17),p.y+13+bounce,76,left)
 
 func course():
 	var r=g.race
@@ -272,23 +278,7 @@ func course():
 	g.draw_colored_polygon(PackedVector2Array([center+dir*12,center-dir*7+normal,center-dir*7-normal]),Color("ffef78"))
 
 func critter(x,y,cow):
-	var hop=round(2*sin(g.t*4+x))
-	box(x-10,y,20,4,"405734")
-	for dx in [-6,4]:
-		box(x+dx,y-6,3,7,"543c32" if cow else "ec993a")
-	if cow:
-		box(x-16,y-19,29,16,"fff3d4")
-		box(x-12,y-18,9,10,"704532")
-		box(x+10,y-24+hop,14,15,"f5e1b5")
-		box(x+15,y-20+hop,3,3,"362333")
-		box(x+13,y-13+hop,13,6,"e99b83")
-		box(x+10,y-28+hop,4,5,"f9e09d")
-	else:
-		box(x-8,y-14,17,10,"fff7cc")
-		box(x+4,y-21+hop,9,12,"fff4d3")
-		box(x+6,y-24+hop,5,4,"ec5331")
-		box(x+8,y-18+hop,2,2,"4c3228")
-		box(x+12,y-16+hop,5,3,"e99337")
+	prop(9 if cow else 8,x,y+5+int(sin(g.t*4)>0),45 if cow else 26,sin(g.t*0.5)>0)
 
 func furniture(items):
 	for item in items:
@@ -343,9 +333,7 @@ func countryside():
 		for j in range(4): box(p.x-23+j*14,p.y-33,7,14,"ffdc93")
 	label(691,148,"Banco")
 	label(720,488,"Conselho")
-	if g.d.well:
-		box(190,332,24,16,"796459")
-		box(194,328,16,9,"4ab5cb")
+	if g.d.well: prop(5,175,330,50)
 	if g.d.charter:
 		box(754,470,3,59,"583242")
 		box(757,470,30,21,"37917a" if g.d.charter=="Vila livre" else "a33845")
@@ -374,9 +362,7 @@ func region():
 			box(x+p.x-22,p.y-15,44,20,"2b2638")
 			if not j in g.d.mined:
 				g.draw_circle(Vector2(x+p.x,p.y-12),29,Color("ffa63227"))
-				for i in range(3):
-					box(x+p.x-15+i*12,p.y-24+i%2*6,10,23,"d46727")
-					box(x+p.x-14+i*12,p.y-28+i%2*6,5,20,"ffcf4f")
+				prop(6,x+p.x,p.y+8,53)
 	else:
 		for i in 100:
 			box(x+fmod(41*i+g.t*16,640),i*23%360,14,2,"d2ecfd94")
@@ -397,15 +383,14 @@ func region():
 	if z==3: snow_scene(x)
 	for key in g.front.SPOTS[z]:
 		var p=g.front.SPOTS[z][key]+Vector2(x,0)
-		if key=="Capitã" or key=="Prefeita": person(p,"37569d" if z==2 else "c75a48",false)
-		if key=="Mercado":
-			box(p.x-35,p.y-27,70,30,"78413a")
-			for j in 8: box(p.x-36+j*9,p.y-41,9,20,"cb4543" if j%2 else "ffde99")
+		if key=="Capitã" or key=="Prefeita": person(p,3 if z==2 else 4,false)
+		if key=="Mercado": prop(4,p.x,p.y+10,82)
 		if key=="Forja":
-			box(p.x-22,p.y-32,44,32,"291f31")
-			box(p.x-13,p.y-21,26,18,"e15331")
-			box(p.x-9,p.y-14+sin(g.t*12)*2,18,9,"ffda57")
-		label(p.x,p.y-46 if not key.begins_with("Veio") else p.y-34,key)
+			prop(7,p.x,p.y+7,65)
+			for i in 5:
+				var age=fmod(g.t*0.7+i*0.2,1.0)
+				box(p.x+sin(g.t*3+i)*10,p.y-14-age*32,2,2,"ffbf64")
+		label(p.x,p.y-(67 if key=="Mercado" else 49),key)
 
 func village_detail():
 	# A trilha de pedras liga a horta à estrada principal.
@@ -413,10 +398,7 @@ func village_detail():
 		box(258+k%2*9,299+k*7,11,5,"c79962")
 		box(260+k%2*9,299+k*7,8,2,"f7dc95")
 	for p in [Vector2(185,205),Vector2(423,232),Vector2(492,311),Vector2(637,246),Vector2(870,234),Vector2(458,539)]:
-		box(p.x-3,p.y-32,6,33,"664033")
-		box(p.x-6,p.y-39,12,13,"ebac52")
-		box(p.x-4,p.y-37,8,8,"fff3a0")
-		box(p.x-8,p.y-42,16,4,"5d3440")
+		prop(3,p.x,p.y+3,57)
 		if g.d.hour>=16:
 			for j in range(4):
 				g.draw_circle(p+Vector2(0,-33),13+j*9,Color("ffcb5025"))
@@ -434,23 +416,7 @@ func village_detail():
 		box(x-3,y-1,3,6,"246e8c")
 
 func lodge(x,y,snow):
-	box(x-43,y-3,93,9,"6e9caa" if snow else "659544")
-	box(x-40,y-47,80,49,"74443e")
-	for j in 6:
-		box(x-38,y-44+j*7,76,6,"b46b48" if snow else "edbc70")
-	box(x-9,y-26,18,28,"583437")
-	box(x+3,y-13,4,3,"ffe397")
-	for dx in [-30,17]:
-		box(x+dx-2,y-26,19,20,"6e3638")
-		box(x+dx,y-24,15,13,"ffcf7e")
-		box(x+dx+6,y-24,3,13,"b36e41")
-	for j in 5:
-		var w=45-j*7
-		box(x-w,y-44-j*7,2*w,9,"724253")
-		box(x-w+1,y-47-j*7,2*w-2,9,"6597b3" if snow else "ca4941")
-		box(x-w+1,y-47-j*7,2*w-2,4,"f4fbff" if snow else "ef8350")
-	if snow:
-		for i in 3: box(x+sin(g.t+i)*7,y-80-fmod(g.t*11+i*7,20),6,6,"fffbfab8")
+	sprite(FOREST,1 if snow else 0,3,Vector2(x,y+8),Vector2(109,99))
 
 func port_scene(x):
 	for j in 32:
@@ -460,13 +426,7 @@ func port_scene(x):
 	for p in [Vector2(110,154),Vector2(435,163)]: lodge(x+p.x,p.y,false)
 	# Veleiro atracado no cais.
 	var bob=round(sin(g.t*2)*2)
-	box(x+546,237+bob,68,9,"623947")
-	box(x+553,246+bob,53,6,"bc6b3d")
-	box(x+577,171+bob,4,72,"66333c")
-	for j in range(8):
-		box(x+575-j*3,181+j*6+bob,3+j*3,6,"fff3c8")
-		box(x+582,193+j*5+bob,3+j*2,5,"fab258")
-	box(x+578,167+bob,17,8,"da4145")
+	prop(11,x+585,256+bob,89)
 	for i in 4:
 		var a=x+200+i*56
 		box(a,243,4,20,"754438")
@@ -516,3 +476,15 @@ func cave_detail(x):
 		box(a,b,5,16,"836468")
 		box(a-6,b-3,18,5,"aa56ba")
 		box(a-3,b-7,12,6,"f5a6dd")
+
+func depth():
+	var p=g.hero.position
+	if g.d.zone or g.inside: return
+	for anchor in g.TREES:
+		if p.y<anchor.y+3 and p.y>anchor.y-98 and abs(p.x-anchor.x)<47:
+			tree(anchor.x,anchor.y)
+			g.draw_arc(p+Vector2(0,-23),26,0,TAU,32,Color("c5f3bc88"),1)
+	for anchor in [Vector2(300,211),Vector2(395,528),Vector2(800,208),Vector2(901,455)]:
+		if p.y<anchor.y-52 and p.y>anchor.y-120 and abs(p.x-anchor.x)<69:
+			var i=[Vector2(300,211),Vector2(395,528),Vector2(800,208),Vector2(901,455)].find(anchor)
+			house(anchor.x,anchor.y,i,"",g.d.house if i==0 else 0)

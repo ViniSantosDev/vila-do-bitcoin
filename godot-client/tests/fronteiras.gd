@@ -93,4 +93,7 @@ func run():
 	assert(f.season()==3)
 	await create_timer(.5).timeout
 	print("FRONTEIRAS OK")
+	v.set_physics_process(false)
+	v.score.shutdown()
+	await create_timer(.2).timeout
 	quit()

@@ -81,3 +81,21 @@ Teste em godot-client com `godot --headless --script tests/correio.gd -- --test`
 No cliente Godot, V abre viagens e objetivos. A campanha conecta pecuária, pesca de precisão, extração de minério e comércio regional. A escolha no conselho altera os decretos pelos dias seguintes. A construção usa peças decorativas posicionadas livremente, com limite de 12 por área. O banco simula indisponibilidade de custódia a cada quinto dia. Não há chaves ou fundos reais.
 
 Execute `godot --headless --script tests/fronteiras.gd -- --test` em godot-client. O teste cobre as áreas interativas, produção, pesca, estações, banco e ambos os pactos. O save é compartilhado com o cliente anterior, sem garantia de leitura dos campos novos por versões antigas.
+
+### Atelier • Arte e som
+
+O cliente usa atlas de retratos, expressões, passos, construções e objetos, com créditos e organização em [art/CREDITOS.md](godot-client/art/CREDITOS.md). Os diálogos quebram linhas e paginam conforme o número de opções. Espaço revela ou avança texto, PgUp volta e Enter confirma a opção. F9 ajusta volumes e texto instantâneo, e F8 silencia a reprodução. As preferências ficam nos arquivos locais audio.cfg e texto.cfg.
+
+A trilha tem seis temas e quatro ambientes sintetizados, descritos em [audio/CREDITOS.md](godot-client/audio/CREDITOS.md). Os OGG já estão prontos para rodar. O gerador opcional exige numpy e FFmpeg.
+
+Além dos testes anteriores, execute em godot-client:
+
+```sh
+godot --headless --script tests/apresentacao.gd -- --test
+```
+
+Para gravar uma demonstração encenada usando a engine, execute com saída gráfica:
+
+```sh
+godot --script tools/visita.gd --write-movie visita.avi --fixed-fps 30 -- --test
+```

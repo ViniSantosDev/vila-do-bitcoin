@@ -30,6 +30,9 @@ var tool = ""
 var audio = AudioStreamPlayer.new()
 var shift = 0.0
 var art = Art.new()
+var presentation
+var score
+var scene_age=0.0
 var test_mode = "--test" in OS.get_cmdline_user_args()
 
 func wall(pos, size, parent = null):
@@ -43,9 +46,11 @@ func wall(pos, size, parent = null):
 	parent.add_child(shape)
 
 func _ready():
+	get_tree().auto_accept_quit=false
 	wall(Vector2.ZERO,Vector2(14,9),hero)
 	for r in [Rect2(0,0,1120,55),Rect2(0,606,1120,54),Rect2(0,0,48,660),Rect2(1072,0,48,660),Rect2(526,0,86,244),Rect2(526,314,86,346),Rect2(240,132,120,79),Rect2(335,460,120,68),Rect2(740,145,120,63),Rect2(841,388,120,67),Rect2(1390,64,420,48),Rect2(1390,297,420,35),Rect2(1390,80,25,222),Rect2(1785,80,25,222),Rect2(1430,120,62,68),Rect2(1660,125,89,48),Rect2(1540,186,105,39)]:
 		wall(r.get_center(),r.size)
+	wall(Vector2(1743,272),Vector2(51,24))
 	for tree in TREES:
 		wall(tree,Vector2(24,15))
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -59,6 +64,12 @@ func _ready():
 	add_child(audio)
 	d.merge(race.defaults())
 	art.init(self)
+	score=preload("res://trilha.gd").new()
+	add_child(score)
+	presentation=preload("res://apresentacao.gd").new(self)
+	if not test_mode:
+		var prefs=ConfigFile.new()
+		if prefs.load("user://texto.cfg")==OK: presentation.quiet=prefs.get_value("text","instant",false)
 	find_near()
 
 func enter(room, pos):
@@ -74,6 +85,16 @@ func enter(room, pos):
 		cam.limit_bottom=360
 	cam.reset_smoothing()
 	cam.force_update_scroll()
+	scene_age=0
+
+func exit_game():
+	save_game()
+	set_physics_process(false)
+	score.shutdown()
+	audio.stop()
+	audio.stream=null
+	await get_tree().create_timer(.2).timeout
+	get_tree().quit()
 
 func save_game():
 	if test_mode:
@@ -101,7 +122,7 @@ func _notification(what):
 		race.paused = true
 		panel("Pausa","A janela perdeu o foco.",[["Continuar","close"]])
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
-		save_game()
+		exit_game()
 
 func plot(i):
 	return Vector2(214+(i%3)*54,365+floori(i/3.0)*46)
@@ -134,6 +155,11 @@ func find_near():
 
 func _physics_process(delta):
 	t += delta
+	scene_age+=delta
+	if presentation:
+		presentation.advance(delta)
+		score.update(delta,d.zone,inside,race.active,d.hour>=17,hero.velocity.length()>5,hero.position,not title.is_empty())
+		audio.volume_linear=0.0 if score.muted else score.effects_volume
 	shift = move_toward(shift,clampf((d.hour-10)/8.0,0,1),delta*0.55)
 	duration -= delta
 	swing -= delta
@@ -208,12 +234,13 @@ func panel(heading, text, buttons=[]):
 	body = text
 	choices = buttons + [["Voltar","close"]]
 	cursor = 0
+	if presentation: presentation.opened()
 
 func diary():
 	panel("Mochila   •   %d XP" % d.xp,
 		"Enxada, regador e foice automáticos\n%d sementes   •   %d trigo   •   %d abóboras\n%d moedas   •   %d sats   •   100 sats = %d moedas\n%s\n%s" % [d.seeds,d.wheat,d.pumpkin,d.coins,d.sats,d.rate,
 		"Guardião da vila" if d.trophy else "Meta: Solar + 1.000 sats. Saldos fictícios.",game.note()],
-		[["Mapa e controles","help"],["Salvar e sair","quit"]])
+		[["Som e apresentação","settings"],["Mapa e controles","help"],["Salvar e sair","quit"]])
 
 func interact():
 	if near in front.SPOTS[d.zone] and not inside:
@@ -268,12 +295,28 @@ func do_action(action):
 		swing = 0.42
 	save_game()
 
+func audio_menu():
+	panel("Som e apresentação","Música %d%%   Ambiente %d%%   Efeitos %d%%\nF8 silencia tudo. F9 abre este menu.\nTexto instantâneo: %s" % [score.music_volume*100,score.ambience_volume*100,score.effects_volume*100,"sim" if presentation.quiet else "não"],[
+		["Música • alternar volume","music"],["Ambiente • alternar volume","ambient"],["Efeitos • alternar volume","effects"],["Texto instantâneo • alternar","instant"]])
+
 func choose(action):
 	title = ""
 	if action.begins_with(":"):
 		journey.route(action.substr(1))
 		return
 	match action:
+		"settings": audio_menu()
+		"music","ambient","effects","instant":
+			if action=="instant":
+				presentation.quiet=not presentation.quiet
+				var prefs=ConfigFile.new()
+				prefs.set_value("text","instant",presentation.quiet)
+				if not test_mode: prefs.save("user://texto.cfg")
+			else:
+				var property={"music":"music_volume","ambient":"ambience_volume","effects":"effects_volume"}[action]
+				score.set(property,0.0 if score.get(property)>=0.99 else minf(1,score.get(property)+.25))
+				if not test_mode: score.persist()
+			audio_menu()
 		"garagem": garage()
 		"comprar":
 			var result = race.buy(d)
@@ -292,8 +335,7 @@ func choose(action):
 			race_result("Entrega cancelada. Nenhum custo.")
 		"close": race.paused = false
 		"quit":
-			save_game()
-			get_tree().quit()
+			exit_game()
 		"help":
 			panel("Guia da vila","WASD ou setas • Shift corre • E interage • C correio\nV fronteiras • I mochila • M guia • Esc volta\n\nOeste • curral   |   Norte • casa   |   Rio • pesca\nSul • horta e oficina de Bento\nLeste • feira e banco   |   Sul da feira • conselho\nSudeste • duque e impostos")
 		"sleep":
@@ -307,11 +349,20 @@ func choose(action):
 func _unhandled_input(e):
 	if not title.is_empty() and e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 		for i in choices.size():
-			if button(i).has_point(e.position):
+			if button(i).has_point(get_viewport().get_mouse_position()):
 				choose(choices[i][1])
 				break
 		return
 	if not e is InputEventKey or not e.pressed or e.echo:
+		return
+	if e.keycode==KEY_F8:
+		score.muted=not score.muted
+		if not test_mode: score.persist()
+		message("Som desligado" if score.muted else "Som ligado")
+		return
+	if e.keycode==KEY_F9 and not front.fishing:
+		if race.active: race.paused=true
+		audio_menu()
 		return
 	if front.fishing:
 		if e.keycode in [KEY_E,KEY_SPACE]:
@@ -322,10 +373,16 @@ func _unhandled_input(e):
 		return
 	if not title.is_empty():
 		match e.keycode:
+			KEY_SPACE,KEY_PAGEDOWN: presentation.next()
+			KEY_PAGEUP: presentation.back()
 			KEY_ESCAPE,KEY_I: choose("close")
-			KEY_UP,KEY_W: cursor = posmod(cursor-1,choices.size())
-			KEY_DOWN,KEY_S: cursor = (cursor+1)%choices.size()
-			KEY_E,KEY_ENTER,KEY_SPACE: choose(choices[cursor][1])
+			KEY_UP,KEY_W:
+				cursor = posmod(cursor-1,choices.size())
+				score.tick()
+			KEY_DOWN,KEY_S:
+				cursor = (cursor+1)%choices.size()
+				score.tick()
+			KEY_E,KEY_ENTER: choose(choices[cursor][1])
 		return
 	if race.active:
 		if e.keycode==KEY_ESCAPE:
@@ -347,13 +404,14 @@ func text_at(x,y,text,size=13,color="fff1ce"):
 	hud.draw_string(ThemeDB.fallback_font,Vector2(x,y),text,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(color))
 
 func button(i):
-	return Rect2(125,299-(choices.size()-i)*28,390,25)
+	return presentation.button(i)
 
 func draw_hud():
-	var ink = Color("152339")
+	var ink = Color("14323ced")
 	if d.hour>=16 and not inside:
 		hud.draw_rect(Rect2(0,0,640,360),Color(0.13,0.07,0.32,(d.hour-15)*0.065))
 	hud.draw_rect(Rect2(10,9,620,30),ink)
+	hud.draw_rect(Rect2(10,38,620,2),Color("c49b5a"))
 	text_at(21,29,"DIA %02d   %02d:00     %s    •    Energia %d/%d" % [d.day,d.hour,game.HOMES[d.house],d.energy,game.capacity()])
 	text_at(432,29,"%d moedas    %d sats" % [d.coins,d.sats],14,"ffce68")
 	var hint = "WASD mover   Shift correr   E ação   C correio   I mochila   V viagens"
@@ -388,12 +446,4 @@ func draw_hud():
 		hud.draw_rect(Rect2(128+380*front.pointer(),266,4,25),Color.WHITE)
 	if title.is_empty():
 		return
-	hud.draw_rect(Rect2(0,0,640,360),Color("09122588"))
-	hud.draw_rect(Rect2(105,49,430,262),Color("e5b875"))
-	hud.draw_rect(Rect2(108,52,424,256),Color("1c2c41"))
-	text_at(125,80,title,19,"ffcf73")
-	hud.draw_multiline_string(ThemeDB.fallback_font,Vector2(125,104),body,HORIZONTAL_ALIGNMENT_LEFT,390,13,-1,Color("fff1ce"))
-	for i in choices.size():
-		var r = button(i)
-		hud.draw_rect(r, Color("ffcd68") if cursor==i else Color("354960"))
-		text_at(r.position.x+9,r.position.y+17,choices[i][0],13,"19283c" if cursor==i else "fff1ce")
+	presentation.frame()
