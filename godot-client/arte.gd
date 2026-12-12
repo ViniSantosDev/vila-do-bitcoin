@@ -185,15 +185,21 @@ func village():
 			box(fmod(i*73+g.t*41,1120),fmod(i*53+g.t*233,660),2,9,"cefcffad")
 
 func paint():
-	if g.inside:
+	if g.d.zone:
+		region()
+	elif g.inside:
 		cabin()
+		furniture(g.d.decor)
 	else:
 		village()
+		if not g.race.active:
+			countryside()
+			village_detail()
 	if g.race.active:
 		course()
-	elif not g.inside:
+	elif not g.inside and not g.d.zone:
 		cart(Vector2(325,309),false)
-		label(325,263,"C • Correio")
+		label(363,302,"C • Correio")
 	var p=g.hero.position
 	person(p,"16716c",g.hero.velocity.length()>0,g.facing)
 	if g.race.active:
@@ -264,3 +270,249 @@ func course():
 	var center=g.hero.position+dir*47
 	var normal=dir.orthogonal()*8
 	g.draw_colored_polygon(PackedVector2Array([center+dir*12,center-dir*7+normal,center-dir*7-normal]),Color("ffef78"))
+
+func critter(x,y,cow):
+	var hop=round(2*sin(g.t*4+x))
+	box(x-10,y,20,4,"405734")
+	for dx in [-6,4]:
+		box(x+dx,y-6,3,7,"543c32" if cow else "ec993a")
+	if cow:
+		box(x-16,y-19,29,16,"fff3d4")
+		box(x-12,y-18,9,10,"704532")
+		box(x+10,y-24+hop,14,15,"f5e1b5")
+		box(x+15,y-20+hop,3,3,"362333")
+		box(x+13,y-13+hop,13,6,"e99b83")
+		box(x+10,y-28+hop,4,5,"f9e09d")
+	else:
+		box(x-8,y-14,17,10,"fff7cc")
+		box(x+4,y-21+hop,9,12,"fff4d3")
+		box(x+6,y-24+hop,5,4,"ec5331")
+		box(x+8,y-18+hop,2,2,"4c3228")
+		box(x+12,y-16+hop,5,3,"e99337")
+
+func furniture(items):
+	for item in items:
+		var x=item.at.x
+		var y=item.at.y
+		match item.kind:
+			"lamp":
+				box(x-2,y-35,4,35,"532c37")
+				g.draw_circle(Vector2(x,y-39),22,Color("ffdf6e55"))
+				box(x-6,y-45,12,13,"ffde72")
+				box(x-9,y-48,18,4,"864032")
+			"plant","flowers":
+				box(x-8,y-9,16,10,"b75839")
+				for j in [-6,0,6]:
+					box(x+j,y-20,3,12,"438348")
+					box(x+j-2,y-24,7,7,"ffb653" if j else "f97589")
+			"fence":
+				for j in [-12,10]: box(x+j,y-21,5,22,"824732")
+				for j in [-16,-7]: box(x-13,y+j,28,4,"d29554")
+			"shelf":
+				box(x-15,y-33,30,34,"623533")
+				for j in 4: box(x-11+j*6,y-26,5,18,["ef8556","ffce6a","59ae91","97a9e1"][j])
+			"chair":
+				box(x-13,y-24,26,25,"653040")
+				box(x-10,y-21,20,15,"b54057")
+				box(x-10,y-11,20,7,"f47864")
+
+func countryside():
+	var day=g.d.day
+	var season=g.front.season()
+	if season==3:
+		box(0,0,1120,660,"b9daf444")
+	elif season==2:
+		box(0,0,1120,660,"da88381f")
+	if season in [1,2,3]:
+		for i in 90:
+			box(fmod(47*i+g.t*12,1120),fmod(i*73+g.t*29,660),3,3,["ffffff","ffedab96","f59435","fffafa"][season])
+	for j in range(65,174,15):
+		box(j,318,4,18,"894430")
+	box(63,323,110,6,"da9947")
+	box(63,380,110,5,"dc9a52")
+	if g.d.hen: critter(85+sin(g.t)*8,359,false)
+	if g.d.cow: critter(131+cos(g.t)*9,363,true)
+	label(114,310,"Curral")
+	for i in 6:
+		box(486+i*9,192,8,34,"925031")
+		box(486+i*9,194,7,29,"d6a660")
+	label(496,184,"Pesca")
+	for p in [Vector2(691,190),Vector2(720,530)]:
+		box(p.x-26,p.y-23,52,25,"89553a")
+		box(p.x-29,p.y-33,58,14,"2e6b74")
+		for j in range(4): box(p.x-23+j*14,p.y-33,7,14,"ffdc93")
+	label(691,148,"Banco")
+	label(720,488,"Conselho")
+	if g.d.well:
+		box(190,332,24,16,"796459")
+		box(194,328,16,9,"4ab5cb")
+	if g.d.charter:
+		box(754,470,3,59,"583242")
+		box(757,470,30,21,"37917a" if g.d.charter=="Vila livre" else "a33845")
+	furniture(g.d.sheds)
+
+func region():
+	var z=g.d.zone
+	var x=2000+700*z
+	var snow=z==3
+	box(x,0,640,360,["","201d35","347a98","809ec1"][z])
+	if z==1:
+		box(x+30,65,580,255,"464057")
+		for i in 95:
+			box(x+30+(i*107)%565,75+(i*71)%225,10,4,"595068")
+		for i in 29:
+			for y in [69,318]:
+				var a=x+16+i*22
+				box(a,y-27-i%4*6,24,38,"302741")
+				box(a+3,y-29-i%4*6,14,9,"61506d")
+		for p in [Vector2(181,79),Vector2(398,175)]:
+			for j in 6:
+				box(x+p.x,p.y+j*19,38,22,"251f37")
+				box(x+p.x+4,p.y+j*19,29,15,"6b596f")
+		for j in 3:
+			var p=g.front.SPOTS[1]["Veio "+str(j+1)]
+			box(x+p.x-22,p.y-15,44,20,"2b2638")
+			if not j in g.d.mined:
+				g.draw_circle(Vector2(x+p.x,p.y-12),29,Color("ffa63227"))
+				for i in range(3):
+					box(x+p.x-15+i*12,p.y-24+i%2*6,10,23,"d46727")
+					box(x+p.x-14+i*12,p.y-28+i%2*6,5,20,"ffcf4f")
+	else:
+		for i in 100:
+			box(x+fmod(41*i+g.t*16,640),i*23%360,14,2,"d2ecfd94")
+		box(x+27,73,586,238,"e7cb87" if not snow else "b3cfe3")
+		box(x+34,78,572,226,"8ebf66" if not snow else "e1eef0")
+		for i in 14:
+			tree(x+48+i*41,89)
+			if snow: box(x+34+i*41,20,28,11,"f5faff")
+		if snow:
+			for i in 100: box(x+i*37%640,fmod(i*17+g.t*38,360),3,3,"ffffff")
+		else:
+			for i in 18:
+				box(x+468+i*9,213,8,54,"ad6a37")
+				box(x+468+i*9,218,7,44,"dfaa5a")
+			box(x+68,268,302,16,"e7c388")
+	if z==1: cave_detail(x)
+	if z==2: port_scene(x)
+	if z==3: snow_scene(x)
+	for key in g.front.SPOTS[z]:
+		var p=g.front.SPOTS[z][key]+Vector2(x,0)
+		if key=="Capitã" or key=="Prefeita": person(p,"37569d" if z==2 else "c75a48",false)
+		if key=="Mercado":
+			box(p.x-35,p.y-27,70,30,"78413a")
+			for j in 8: box(p.x-36+j*9,p.y-41,9,20,"cb4543" if j%2 else "ffde99")
+		if key=="Forja":
+			box(p.x-22,p.y-32,44,32,"291f31")
+			box(p.x-13,p.y-21,26,18,"e15331")
+			box(p.x-9,p.y-14+sin(g.t*12)*2,18,9,"ffda57")
+		label(p.x,p.y-46 if not key.begins_with("Veio") else p.y-34,key)
+
+func village_detail():
+	# A trilha de pedras liga a horta à estrada principal.
+	for k in range(6):
+		box(258+k%2*9,299+k*7,11,5,"c79962")
+		box(260+k%2*9,299+k*7,8,2,"f7dc95")
+	for p in [Vector2(185,205),Vector2(423,232),Vector2(492,311),Vector2(637,246),Vector2(870,234),Vector2(458,539)]:
+		box(p.x-3,p.y-32,6,33,"664033")
+		box(p.x-6,p.y-39,12,13,"ebac52")
+		box(p.x-4,p.y-37,8,8,"fff3a0")
+		box(p.x-8,p.y-42,16,4,"5d3440")
+		if g.d.hour>=16:
+			for j in range(4):
+				g.draw_circle(p+Vector2(0,-33),13+j*9,Color("ffcb5025"))
+	for i in 27:
+		var x=50+(i*127)%990
+		var y=105+(i*83)%456
+		if abs(x-566)<62 or abs(y-278)<38 or abs(x-300)<100: continue
+		box(x,y,3,5,"428d51")
+		box(x-3,y-4,9,5,"fff6cd")
+		box(x-1,y-5,5,6,"ffb23a")
+	for i in 5:
+		var x=536+fmod(g.t*12+i*16,61)
+		var y=169+sin(g.t*2+i)*16
+		box(x,y,7,4,"246e8c")
+		box(x-3,y-1,3,6,"246e8c")
+
+func lodge(x,y,snow):
+	box(x-43,y-3,93,9,"6e9caa" if snow else "659544")
+	box(x-40,y-47,80,49,"74443e")
+	for j in 6:
+		box(x-38,y-44+j*7,76,6,"b46b48" if snow else "edbc70")
+	box(x-9,y-26,18,28,"583437")
+	box(x+3,y-13,4,3,"ffe397")
+	for dx in [-30,17]:
+		box(x+dx-2,y-26,19,20,"6e3638")
+		box(x+dx,y-24,15,13,"ffcf7e")
+		box(x+dx+6,y-24,3,13,"b36e41")
+	for j in 5:
+		var w=45-j*7
+		box(x-w,y-44-j*7,2*w,9,"724253")
+		box(x-w+1,y-47-j*7,2*w-2,9,"6597b3" if snow else "ca4941")
+		box(x-w+1,y-47-j*7,2*w-2,4,"f4fbff" if snow else "ef8350")
+	if snow:
+		for i in 3: box(x+sin(g.t+i)*7,y-80-fmod(g.t*11+i*7,20),6,6,"fffbfab8")
+
+func port_scene(x):
+	for j in 32:
+		box(x+77+j*13,212+sin(j*0.2)*23,10,5,"d7b678")
+	for j in range(5):
+		box(x+34+j*124,276,39,8,"d0b679")
+	for p in [Vector2(110,154),Vector2(435,163)]: lodge(x+p.x,p.y,false)
+	# Veleiro atracado no cais.
+	var bob=round(sin(g.t*2)*2)
+	box(x+546,237+bob,68,9,"623947")
+	box(x+553,246+bob,53,6,"bc6b3d")
+	box(x+577,171+bob,4,72,"66333c")
+	for j in range(8):
+		box(x+575-j*3,181+j*6+bob,3+j*3,6,"fff3c8")
+		box(x+582,193+j*5+bob,3+j*2,5,"fab258")
+	box(x+578,167+bob,17,8,"da4145")
+	for i in 4:
+		var a=x+200+i*56
+		box(a,243,4,20,"754438")
+		box(a-6,239,16,9,"da673b")
+		box(a-2,238,7,8,"fff5d7")
+	for i in range(16):
+		var a=x+155+i*13
+		var b=104+sin(i*0.19)*12
+		box(a,b,13,2,"683846")
+		box(a,b+2,9,9,["fdba4e","f55e43","fcf5cf"][i%3])
+
+func snow_scene(x):
+	lodge(x+108,162,true)
+	lodge(x+321,147,true)
+	for i in range(9):
+		var a=x+93+i*54
+		var b=234+sin(i*0.71)*18
+		box(a,b,21,5,"b7cedc")
+		box(a+32,b+4,12,4,"b7cedc")
+	for a in [x+64,x+204,x+414,x+572]:
+		tree(a,295)
+		for i in 3:
+			box(a-21+4*i,258-i*14,41-8*i,6,"fffefe")
+	for j in 8:
+		box(x+237+j*23,186,4,21,"784c40")
+		box(x+234+j*23,192,25,6,"b07961")
+		box(x+234+j*23,190,25,3,"fffafa")
+	for j in 3:
+		g.draw_circle(Vector2(x+366,272),29-6*j,Color("ffa14435"))
+	box(x+353,276,25,6,"78423b")
+	box(x+359,257,15,18,"f17c28")
+	box(x+363,254+4*sin(g.t*8),7,20,"ffdf5e")
+
+func cave_detail(x):
+	for i in 21:
+		box(x+61+25*i,273,9,27,"8d5b46")
+	for y in [277,293]:
+		box(x+54,y,525,4,"211e32")
+		box(x+54,y,525,2,"a79b9d")
+	for j in range(11):
+		var a=x+60+j*50
+		for k in range(3):
+			box(a+k*5,75,5,17-5*k,"302535")
+	for j in range(6):
+		var a=x+55+87*j
+		var b=217+sin(j*4)*33
+		box(a,b,5,16,"836468")
+		box(a-6,b-3,18,5,"aa56ba")
+		box(a-3,b-7,12,6,"f5a6dd")
