@@ -8,6 +8,7 @@ const COLORS = ["a35937","c44b49","765195"]
 const TREES = [Vector2(100,270),Vector2(155,215),Vector2(200,115),Vector2(408,174),Vector2(440,334),Vector2(477,378),Vector2(146,424),Vector2(700,339),Vector2(950,229),Vector2(754,485),Vector2(200,520),Vector2(980,470)]
 @onready var hero = $Morador
 @onready var cam = $Morador/Camera2D
+var race = preload("res://rotas.gd").new()
 var game = Economy.new()
 var d = game.data
 var inside = false
@@ -52,6 +53,7 @@ func _ready():
 	if not test_mode:
 		load_game()
 	add_child(audio)
+	d.merge(race.defaults())
 	art.init(self)
 	find_near()
 
@@ -87,6 +89,9 @@ func load_game():
 			enter(saved[1],saved[2])
 
 func _notification(what):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and race.active and title.is_empty():
+		race.paused = true
+		panel("Pausa","A janela perdeu o foco.",[["Continuar","close"]])
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
 		save_game()
 
@@ -97,7 +102,7 @@ func npc(i):
 	return [Vector2(392,424),Vector2(800,239),Vector2(899,486)][i]+Vector2(shift*42-20,0)
 
 func find_near():
-	var sites = {"Entrar":Vector2(300,207)}
+	var sites = {"Entrar":Vector2(300,207),"Correio":Vector2(325,309)}
 	if inside:
 		sites = {"Sair":Vector2(1600,289),"Dormir":Vector2(1461,189),"Reformar":Vector2(1700,175),"Diário":Vector2(1590,226)}
 	else:
@@ -122,13 +127,22 @@ func _physics_process(delta):
 	duration -= delta
 	swing -= delta
 	var axis = Vector2.ZERO
-	if title.is_empty():
+	if title.is_empty() and (not race.active or race.countdown<=0):
 		axis = Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 		axis += Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	if axis.length()>0:
 		facing = axis.normalized()
 	hero.velocity = axis.normalized()*(180 if Input.is_key_pressed(KEY_SHIFT) else 105)
+	if race.active:
+		hero.velocity = axis.normalized()*race.speed(hero.position)
 	hero.move_and_slide()
+	if race.active:
+		match race.update(delta,hero.position):
+			"check": chime(760)
+			"timeout": race_result("Tempo esgotado. A carga voltou para a oficina.")
+			"finish":
+				var result = race.finish(d)
+				race_result(result)
 	find_near()
 	queue_redraw()
 	hud.queue_redraw()
@@ -145,6 +159,29 @@ func chime(freq):
 	wav.data = samples
 	audio.stream = wav
 	audio.play()
+
+func garage():
+	var status = "Primeira entrega com charrete emprestada."
+	var options = []
+	if d.cart:
+		status = "Licença até o dia %d. Imposto no dia %d." % [d.due-1,d.due]
+		if race.expired(d):
+			status = "Licença vencida. Treinos continuam gratuitos."
+			options.append(["Renovar por 3 dias • %d moedas" % race.tax(d),"comprar"])
+	elif d.rides:
+		status = "Charrete própria • imposto de %d a cada 3 dias." % race.tax(d)
+		options.append(["Comprar charrete • %d moedas" % race.price(d),"comprar"])
+	var mode = "Entrega paga" if race.can_earn(d) else "Treino"
+	for i in race.level(d):
+		var best = "%.2f s" % (d.best[i]/1000.0) if d.best[i] else "sem tempo"
+		options.append(["%s    •    %s" % [race.TRACKS[i][0],best],"rota"+str(i)])
+	panel("Correio   •   Reputação %d" % d.rep,status+"\n"+mode+" • 1 prêmio/dia. Rotas novas em 3 e 6.",options)
+
+func race_result(result):
+	hero.position = race.START
+	cam.reset_smoothing()
+	save_game()
+	panel("Correio   •   "+race.TRACKS[race.track][0],result,[["Correr de novo","largar"],["Ver rotas e recordes","garagem"]])
 
 func message(text):
 	toast = text
@@ -165,6 +202,7 @@ func diary():
 
 func interact():
 	match near:
+		"Correio": garage()
 		"Entrar": enter(true,Vector2(1600,257))
 		"Sair": enter(false,Vector2(300,240))
 		"Diário": diary()
@@ -176,7 +214,7 @@ func interact():
 		"Dormir":
 			panel("Encerrar o dia?", "Plantas regadas crescem durante a noite. A energia volta ao máximo.\n"+(game.note() if d.pending else ""),[["Dormir até amanhã","sleep"]])
 		"Bento":
-			panel("Bento   •   Carpintaria","Tenho móveis para entregar. Pode me ajudar com um turno?",[["Trabalhar   −2 energia   +%d moedas" % (5*d.scale),"trabalho"]])
+			panel("Bento   •   Carpintaria","Tenho móveis para entregar. Pode me ajudar com um turno?",[["Correio e provas de charrete","garagem"],["Trabalhar   −2 energia   +%d moedas" % (5*d.scale),"trabalho"]])
 		"Nina":
 			panel("Nina   •   Feira do rio","Trigo %d   •   Abóbora %d   •   100 sats = %d moedas\nA cotação fictícia muda diariamente. Pode cair." % [3*d.scale,5*d.scale,d.rate], [
 				["Vender a colheita   +%d moedas" % game.sale(),"vender"],["Comprar semente   −%d" % d.scale,"semente"],["Guardar 100 sats   −%d" % d.rate,"guardar"],["Trocar 100 sats   +%d" % d.rate,"trocar"]])
@@ -206,12 +244,28 @@ func do_action(action):
 func choose(action):
 	title = ""
 	match action:
-		"close": pass
+		"garagem": garage()
+		"comprar":
+			var result = race.buy(d)
+			save_game()
+			panel("Oficina",result,[["Ver rotas","garagem"]])
+		"rota0","rota1","rota2":
+			race.track = int(action.right(1))
+			var gold = race.TRACKS[race.track][1]
+			panel(race.TRACKS[race.track][0],"Passe pelos arcos dourados na ordem. Siga a seta.\nVerde dá impulso, lama reduz velocidade.\nOuro até %.1f s • Prata até %.1f s • Limite %.1f s\nSombra azul = recorde. Esc pausa ou abandona." % [gold,gold*1.4,gold*2],[["Largar","largar"]])
+		"largar":
+			race.start(race.track)
+			enter(false,race.START)
+			duration = 0
+		"abandonar":
+			race.active = false
+			race_result("Entrega cancelada. Nenhum custo.")
+		"close": race.paused = false
 		"quit":
 			save_game()
 			get_tree().quit()
 		"help":
-			panel("Guia da vila","WASD ou setas • Shift corre • E interage\nI mochila • M guia • Esc volta • Enter confirma\n\nNorte • cabana, cama e reformas\nSul • horta e oficina de Bento\nLeste • atravesse a ponte até a feira de Nina\nSudeste • duque e impostos")
+			panel("Guia da vila","WASD ou setas • Shift corre • E interage • C correio\nI mochila • M guia • Esc volta • Enter confirma\n\nNorte • cabana, cama e reformas\nSul • horta e oficina de Bento\nLeste • atravesse a ponte até a feira de Nina\nSudeste • duque e impostos")
 		"sleep":
 			game.sleep_day()
 			enter(true,Vector2(1464,205))
@@ -230,12 +284,19 @@ func _unhandled_input(e):
 		return
 	if not title.is_empty():
 		match e.keycode:
-			KEY_ESCAPE,KEY_I: title = ""
+			KEY_ESCAPE,KEY_I: choose("close")
 			KEY_UP,KEY_W: cursor = posmod(cursor-1,choices.size())
 			KEY_DOWN,KEY_S: cursor = (cursor+1)%choices.size()
 			KEY_E,KEY_ENTER,KEY_SPACE: choose(choices[cursor][1])
 		return
+	if race.active:
+		if e.keycode==KEY_ESCAPE:
+			race.paused = true
+			panel("Pausa","A entrega está suspensa.",[["Continuar","close"],["Abandonar entrega","abandonar"]])
+		return
 	match e.keycode:
+		KEY_C:
+			if not inside: garage()
 		KEY_E,KEY_SPACE: interact()
 		KEY_I,KEY_ESCAPE: diary()
 		KEY_M: choose("help")
@@ -250,22 +311,31 @@ func button(i):
 	return Rect2(125,299-(choices.size()-i)*28,390,25)
 
 func draw_hud():
-	var ink = Color("152339f5")
+	var ink = Color("152339")
 	if d.hour>=16 and not inside:
 		hud.draw_rect(Rect2(0,0,640,360),Color(0.13,0.07,0.32,(d.hour-15)*0.065))
 	hud.draw_rect(Rect2(10,9,620,30),ink)
 	text_at(21,29,"DIA %02d   %02d:00     %s    •    Energia %d/%d" % [d.day,d.hour,game.HOMES[d.house],d.energy,game.capacity()])
 	text_at(432,29,"%d moedas    %d sats" % [d.coins,d.sats],14,"ffce68")
-	var hint = "WASD mover   Shift correr   E ação   I mochila   M guia"
+	var hint = "WASD mover   Shift correr   E ação   C correio   I mochila   M guia"
 	if d.day==1 and d.xp==0 and not inside:
-		hint = "WASD • Caminhe até a horta ao sul e use E.  M • Guia"
+		hint = "C • Correr de charrete     WASD • Mover     E • Interagir     M • Guia"
 	if near!="":
 		hint = "[E]  "+near+"       [I]  Mochila       [M]  Guia"
 	if duration>0:
 		hint = toast
 	hud.draw_rect(Rect2(10,324,620,27),ink)
 	text_at(22,343,hint)
-	if d.pending:
+	if race.active:
+		hud.draw_rect(Rect2(10,9,620,30),ink)
+		text_at(20,29,"%s   •   %d/%d   •   %.2f s" % [race.TRACKS[race.track][0],race.index+1,race.TRACKS[race.track][2].size(),race.elapsed],15)
+		text_at(483,29,"Limite %.0f s" % (race.TRACKS[race.track][1]*2),14,"ffce68")
+		hud.draw_rect(Rect2(10,324,620,27),ink)
+		text_at(22,343,"WASD / setas    •    Esc pausa    •    "+("Impulso!" if race.boost>0 else "Atravesse o arco dourado"))
+		if race.countdown>0:
+			hud.draw_rect(Rect2(275,202,90,48),ink)
+			text_at(309,239,str(ceili(race.countdown)),36,"ffce68")
+	elif d.pending:
 		hud.draw_rect(Rect2(453,44,177,22),Color("923d37"))
 		text_at(462,60,"Decreto • "+game.EVENTS[d.event],12)
 	if title.is_empty():

@@ -176,6 +176,7 @@ func village():
 		if g.near=="Canteiro" and g.slot==i:
 			g.draw_rect(Rect2(p-Vector2(25,20),Vector2(50,40)),Color("ffeb8e"),false,2)
 	for i in 3:
+		if g.race.active: continue
 		var p=g.npc(i)
 		person(p,g.COLORS[i],abs(g.shift-clampf((g.d.hour-10)/8.0,0,1))>0.01)
 		label(p.x,p.y-47,g.PEOPLE[i])
@@ -188,9 +189,78 @@ func paint():
 		cabin()
 	else:
 		village()
+	if g.race.active:
+		course()
+	elif not g.inside:
+		cart(Vector2(325,309),false)
+		label(325,263,"C • Correio")
 	var p=g.hero.position
 	person(p,"16716c",g.hero.velocity.length()>0,g.facing)
+	if g.race.active:
+		cart(p,g.hero.velocity.length()>0)
 	if g.swing>0:
 		var end = p+Vector2(31,-17).rotated(1.7-g.swing*5)
 		g.draw_line(p+Vector2(7,-14),end,Color("784632"),4)
 		box(end.x-6,end.y-5,12,10,"57cbea" if g.tool=="regar" else "dfd9bc")
+
+func cart(p, moving):
+	var x=p.x
+	var y=p.y
+	var bounce=round(sin(g.t*22)) if moving else 0
+	var side=-1 if g.facing.x<0 else 1
+	# Pônei com passada alternada e arreios.
+	var a=x+side*28
+	for k in [-1,1]:
+		box(a+k*7-2,y-11,4,12+k*2*bounce,"522e2a")
+	box(a-11,y-21,22,13,"a45939")
+	box(a+side*8-5,y-33,10,17,"854634")
+	box(a+side*11-7,y-29,14,10,"b86642")
+	box(a+side*14-5,y-24,11,6,"f7c499")
+	box(a+side*11-1,y-28,3,3,"232335")
+	box(a-4,y-23,6,16,"ffca53")
+	box(min(x,a),y-11,28,4,"663526")
+	box(x-17,y-20+bounce,34,20,"613138")
+	box(x-15,y-18+bounce,30,13,"dc8d40")
+	box(x-15,y-13+bounce,30,2,"904626")
+	for k in [-1,1]:
+		var center=Vector2(x+k*12,y)
+		g.draw_circle(center,7,Color("3b2730"))
+		g.draw_circle(center,5,Color("bd7042"))
+		var spoke=Vector2(4,0).rotated(g.t*14 if moving else 0.0)
+		g.draw_line(center-spoke,center+spoke,Color("643333"),2)
+
+func course():
+	var r=g.race
+	var ghost=g.d.ghosts[r.track]
+	var index=floori(r.elapsed*10)
+	if index+1<ghost.size() and r.countdown<=0:
+		var pos=ghost[index].lerp(ghost[index+1],fmod(r.elapsed*10,1.0))
+		if pos.distance_to(g.hero.position)>16:
+			g.draw_circle(pos,14,Color("a2edffc9"))
+			box(pos.x-8,pos.y-18,16,15,"4c8eaac9")
+			box(pos.x-12,pos.y-8,24,9,"d9f7ffac")
+			label(pos.x,pos.y-26,"Recorde")
+	for p in r.MUD:
+		g.draw_circle(p,19,Color("795038"))
+		box(p.x-11,p.y-8,13,4,"aa7043")
+		box(p.x+1,p.y+4,11,4,"543633")
+	for p in r.BOOST:
+		if not p in r.used:
+			g.draw_circle(p,18,Color("19846c"))
+			for k in [-5,3]:
+				g.draw_polyline(PackedVector2Array([p+Vector2(k-3,-8),p+Vector2(k+3,0),p+Vector2(k-3,8)]),Color("aaff99"),3)
+	var p=r.target()
+	if g.hero.position.distance_to(p)>85:
+		g.draw_arc(p,24,0,TAU,30,Color("fff4ac"),3)
+	g.draw_circle(p,25,Color("ffce5966"))
+	for k in [-1,1]:
+		box(p.x+k*24-2,p.y-31,5,45,"964432")
+		box(p.x+k*24-1,p.y-31,2,43,"ffc84d")
+	box(p.x-27,p.y-35,54,10,"ffcd43")
+	for i in 6:
+		box(p.x-25+i*9,p.y-34,4,8,"bc552c")
+	label(p.x,p.y-40,str(r.index+1))
+	var dir=g.hero.position.direction_to(p)
+	var center=g.hero.position+dir*47
+	var normal=dir.orthogonal()*8
+	g.draw_colored_polygon(PackedVector2Array([center+dir*12,center-dir*7+normal,center-dir*7-normal]),Color("ffef78"))

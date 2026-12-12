@@ -23,3 +23,11 @@ O jogo salva localmente após ações. Encerre pelo menu para salvar a posição
 Windows • %APPDATA%\Godot\app_userdata\Vila do Bitcoin\jornada.save
 Linux • ~/.local/share/godot/app_userdata/Vila do Bitcoin/jornada.save
 O cliente é independente da versão web.
+
+CORREIO • provas de charrete
+Pressione C ao ar livre. Escolha a rota e confirme a largada com Enter.
+Siga a seta e atravesse os arcos na ordem. Verde acelera, lama atrasa.
+Use Esc para pausar. A sombra azul repete seu recorde pessoal.
+A primeira vitória usa a charrete emprestada. Depois, compre a sua no
+correio para receber um prêmio por dia. A licença dura três dias.
+Treinos gratuitos continuam disponíveis. A reputação abre novas rotas.
