@@ -1,3 +1,4 @@
+import {farmPlaces,objective,ready} from './safra.js'
 import {houses,trees,items,goal} from './aventura.js'
 
 export function paint(c,s,hero,t,trail){
@@ -43,6 +44,12 @@ export function paint(c,s,hero,t,trail){
       box(x-w,y-26-j*6,w*2,10,'#6a3b38')
       box(x-w+1,y-26-j*6,w*2-2,7,roof)
       box(x-w+3,y-26-j*6,2*w-6,2,'#ffffff38')
+    }
+    if(s.farm && i===0){
+      for(let j=0;j<s.house;j++){
+        box(x-28+j*22,y-40,12,13,'#633e36')
+        box(x-26+j*22,y-38,8,9,'#ffdc66')
+      }
     }
     if(i===2 || s.end && i===0){
       for(let j=0;j<10;j++) box(x-40+j*8,y-20,8,11,j%2?'#f6d894':'#d35245')
@@ -103,9 +110,27 @@ export function paint(c,s,hero,t,trail){
   houses.forEach(([x,y],i)=>house(x*32+16,y*32+16,i))
   for(let j=0;j<15;j++) if(j!==9)tree(j*32+16,389)
   for(const p of trail)box(p.x*32+14,p.y*32+14,5,5,'#fffcbd')
-  const target=goal(s)[0]
-  for(const {name,x:a,y:b} of items(s)){
+  const target=s.farm?objective(s):goal(s)[0]
+  for(const {name,x:a,y:b,index} of s.farm?farmPlaces:items(s)){
     const x=a*32+16,y=b*32+16
+    if(name==='Casa'){
+      label(x,y-34,'Casa',target===name?'#93411e':'#213144')
+      continue
+    }
+    if(name==='Horta'){
+      const bed=s.beds[index]
+      box(x-15,y-12,30,25,'#855333')
+      for(let row=-1;row<=1;row++)box(x-13,y+row*7-2,26,5,bed?.water?'#5a3834':'#bb7640')
+      if(bed){
+        for(let k=-1;k<=1;k++){
+          box(x+k*8-2,y-4,4,10,'#428344')
+          box(x+k*8-4,y-6,7,4,'#a4d647')
+          if(ready(bed))box(x+k*8-4,y-11,8,10,bed.kind?'#ff802c':'#ffdf54')
+        }
+        if(!ready(bed))label(x,y-9,bed.water?'✓':'H₂O')
+      }
+      continue
+    }
     if(name==='Trigo'){
       box(x-13,y-7,26,19,'#aa7237')
       for(let k=-1;k<=1;k++){
@@ -128,6 +153,7 @@ export function paint(c,s,hero,t,trail){
     }
     if(name===target) label(x,y-19+Math.round(2*Math.sin(t*4)),'!','#99452b')
   }
+  if(s.farm && !s.energy)box(0,0,480,384,'#39245944')
   actor(hero.x,hero.y,['#126258','#843897','#bd3f33','#174ba5'][s.coat],trail.length>0,false)
   box(hero.x-5,hero.y-30,10,3,'#fff')
   box(hero.x-2,hero.y-27,4,3,'#fff')

@@ -42,3 +42,14 @@ Execute `node src/test/aventura.test.mjs` com Node 24 para validar caminhos, blo
 - Reúna madeira com Bento, aceite sats e funde a guilda.
 - Contrate Bento, aceite moedas e compre a licença.
 - Escolha a caravana na conversa final. Depois encontre os três selos para liberar a capa azul.
+
+## Minha fazenda • Vida na vila
+
+Abra `/vila.html?fazenda` ou use o botão na aventura. O mapa é compartilhado, mas o progresso da fazenda fica na chave local `vila-safra-1`, separado das outras campanhas. Limpar dados do navegador apaga a partida. O tempo avança apenas quando você dorme em casa.
+
+1. Escolha um canteiro marrom ao sul da cabana. Plante e regue. Trigo precisa de uma noite regada e abóbora de duas.
+2. Trabalhe com Bento e volte para dormir. Leia o boletim ao acordar. O duque pode exigir alimentos, imposto ou pedágio. Também há chuva, festa com emissão de moeda e feira especial.
+3. Colha e visite Nina. Venda, reponha sementes ou guarde sats. A taxa de troca é simulada e varia a cada dia. Não há dinheiro real.
+4. Melhore a casa três vezes e acumule 1.000 sats. A rotina continua após a meta. O painel Patrimônio registra os últimos sete fechamentos antes da cobrança noturna.
+
+Para testar, use `node src/test/safra.test.mjs` com Node 24. A simulação cobre 120 dias e usa sorteios controlados, sem relógio externo.
