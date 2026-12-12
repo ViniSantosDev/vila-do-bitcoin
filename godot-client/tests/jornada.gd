@@ -65,6 +65,9 @@ func run():
 	assert(v.d.trophy)
 	await create_timer(0.4).timeout
 	print("JORNADA OK")
+	v.set_physics_process(false)
+	v.score.shutdown()
+	await create_timer(.2).timeout
 	quit()
 
 func walk(v,pos):

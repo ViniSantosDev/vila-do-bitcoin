@@ -34,6 +34,10 @@ func sale():
 	return total
 
 func note():
+	if data.get("charter","")=="Vila livre" and data.event in [2,4,5]:
+		return "O duque tentou aprovar uma cobrança. A assembleia vetou a proposta."
+	if data.event==0 and data.has("well") and int((data.day-1)/4.0)%4==1:
+		return "A chuva foi fraca demais para irrigar a horta."
 	return NOTES[data.event] if data.event >= 0 else "Plante e regue ao sul da cabana. Durma na cama para a lavoura crescer."
 
 func sleep_day(event = -1):

@@ -64,4 +64,7 @@ func run():
 	assert(r.speed(r.MUD[0])<r.speed(r.START))
 	await create_timer(.4).timeout
 	print("CORREIO OK")
+	v.set_physics_process(false)
+	v.score.shutdown()
+	await create_timer(.2).timeout
 	quit()

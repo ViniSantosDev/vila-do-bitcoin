@@ -31,3 +31,32 @@ Use Esc para pausar. A sombra azul repete seu recorde pessoal.
 A primeira vitória usa a charrete emprestada. Depois, compre a sua no
 correio para receber um prêmio por dia. A licença dura três dias.
 Treinos gratuitos continuam disponíveis. A reputação abre novas rotas.
+
+FRONTEIRAS • Alianças da vila
+Pressione V para consultar missões, viajar, comer e decorar. Use E junto
+a cada local. A viagem de volta é gratuita e também fica em V.
+
+Comece no curral, à esquerda da horta. Compre uma galinha e sirva ração.
+Visite a Gruta de Âmbar e extraia pelo menos dois minérios. Durma na vila.
+A capitã do Porto Livre pede dois ovos e dois minérios.
+A prefeita da Serra da Prata pede dois peixes e um leite. Para pescar, use
+E no cais e acerte a faixa verde. Para obter leite, alimente uma vaca.
+Com os dois apoios, visite o conselho, abaixo da feira. A decisão é permanente.
+
+Cada estação dura quatro dias. Se a fome ficar no máximo, coma pelo menu V.
+Os veios da gruta se renovam a cada manhã. Melhore a picareta na forja.
+O poço irriga automaticamente. Decore dentro ou fora de casa com minério.
+O banco da vila suspende saques a cada quinto dia do jogo. A carteira
+pessoal continua disponível. Toda a economia é simulada.
+
+A nova versão usa o mesmo save da anterior. Faça uma cópia do arquivo
+jornada.save antes de alternar entre versões. A versão antiga não conhece
+as regiões novas.
+
+EDIÇÃO ATELIER • Arte e som
+O protagonista tem caminhada de frente, costas e lado. Os retratos mudam
+com o contexto da conversa. Espaço revela o texto e avança páginas.
+PgUp volta ao texto anterior. Enter ou E confirma a opção selecionada.
+F8 silencia tudo. F9 abre os volumes de música, ambiente e efeitos.
+A opção de texto instantâneo também fica em F9. O ajuste é salvo à parte
+da jornada. Ao receber uma atualização, preserve jornada.save.
