@@ -99,7 +99,18 @@ func frame():
 	var bob=0 if quiet else sin(age*2.4)*1.4
 	var size=192
 	var src=Rect2((person%3)*size,floori(person/3.0)*size,size,size)
-	g.hud.draw_texture_rect_region(EMOTIONS if reaction else PORTRAITS,Rect2(31,97+bob,139,139),src)
+	# O retrato reage depois das primeiras palavras.
+	var expressive=reaction and (quiet or age>.32 or page>0)
+	var center=Vector2(100,167)
+	for i in 6:
+		g.hud.draw_circle(center,68-i*9,Color(accent,.055))
+	for i in 12:
+		var phase=i*TAU/12
+		var point=center+Vector2(cos(phase)*66,sin(phase)*70)
+		g.hud.draw_circle(point,1.4 if quiet else 1.4+.7*sin(age*3+i),accent)
+	if expressive and not quiet:
+		bob-=4*sin(PI*clampf((age-.32)/.24,0,1))
+	g.hud.draw_texture_rect_region(EMOTIONS if expressive else PORTRAITS,Rect2(31,97+bob,139,139),src)
 	box(Rect2(31,240,139,2),"b29867")
 	words(40,263,["BENTO","NINA","O DUQUE","CAPITÃ","PREFEITA","VIAJANTE"][person],15,accent.to_html(false))
 	words(40,282,["Mãos que constroem","A feira é de todos","Em nome da Coroa","Além do horizonte","Voz da montanha","Sua história começa"][person],10,"c3d1c8")

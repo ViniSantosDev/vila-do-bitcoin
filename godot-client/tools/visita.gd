@@ -13,7 +13,8 @@ func run():
 	v.presentation.quiet=true
 	v.d.hen=true
 	v.d.cow=true
-	v.d.well=true
+	v.d.well=false
+	v.d.event=2
 	await wait(.6)
 	Input.action_press("ui_down")
 	await wait(.7)
@@ -30,7 +31,13 @@ func run():
 	Input.action_press("ui_right")
 	await wait(1.4)
 	Input.action_release("ui_right")
-	v.hero.position=v.npc(1)
+	v.hero.position=v.journey.sites()["Pescar"]
+	v.journey.route("cast")
+	await wait(1.5)
+	v.front.reel()
+	v.d.event=2
+	v.hero.position=v.npc(1)-Vector2(26,0)
+	await wait(.5)
 	v.find_near()
 	v.interact()
 	await wait(2.5)
@@ -43,7 +50,8 @@ func run():
 	Input.action_press("ui_left")
 	await wait(.8)
 	Input.action_release("ui_left")
-	v.hero.position=v.journey.sites()["Veio 2"]
+	v.hero.position=v.journey.sites()["Veio 2"]-Vector2(24,0)
+	await wait(.6)
 	v.find_near()
 	v.interact()
 	await wait(1.3)
@@ -65,7 +73,7 @@ func run():
 	v.journey.travel(0)
 	v.d.hour=20
 	v.enter(false,Vector2(480,278))
-	await wait(1.6)
+	await wait(3.2)
 	v.enter(true,Vector2(1600,257))
 	await wait(1.7)
 	v.exit_game()

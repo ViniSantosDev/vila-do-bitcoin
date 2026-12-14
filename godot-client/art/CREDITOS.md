@@ -10,3 +10,4 @@ Os retratos, sprites e objetos deste diretório foram criados para a Vila do Bit
 | interior.webp | 3 × 2 objetos de 128 px. Cama, bancada, tapete, escrivaninha, poltrona, lareira |
 
 O protagonista usa poses distintas de caminhada, respiração, efeitos de poeira e ação de ferramenta. Os moradores usam ilustrações de corpo inteiro com respiração e orientação para o jogador. Os retratos têm duas expressões escolhidas pelo contexto do diálogo.
+| acoes.webp | 4 × 3 quadros de 96 px. Mineração, rega e pesca |

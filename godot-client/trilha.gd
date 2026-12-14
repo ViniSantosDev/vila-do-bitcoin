@@ -1,7 +1,7 @@
 extends Node
 
-const TITLES = ["Manhã de Cedro","À luz do lar","Ecos de Âmbar","Velas ao vento","Neve na janela","Correio ao pôr do sol"]
-const SONGS = ["vila","casa","gruta","porto","serra","correio"]
+const TITLES = ["Manhã de Cedro","À luz do lar","Ecos de Âmbar","Velas ao vento","Neve na janela","Correio ao pôr do sol","Luar sobre o rio"]
+const SONGS = ["vila","casa","gruta","porto","serra","correio","luar"]
 var current = -1
 var closing=false
 var active = 0
@@ -78,6 +78,7 @@ func tick():
 func update(delta,zone,inside,racing,night,moving,pos,dialog):
 	if closing: return
 	var next = 5 if racing else (1 if inside else [0,2,3,4][zone])
+	if night and zone==0 and not inside and not racing: next=6
 	if next!=current:
 		current=next
 		active=1-active
