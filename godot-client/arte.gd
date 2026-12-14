@@ -8,6 +8,7 @@ var glow=GradientTexture2D.new()
 
 func init(node):
 	root = weakref(node)
+	build_roads()
 	glow.gradient=Gradient.new()
 	glow.gradient.offsets=PackedFloat32Array([0,.35,1])
 	glow.gradient.colors=PackedColorArray([Color.WHITE,Color(1,1,1,.48),Color(1,1,1,0)])
@@ -164,30 +165,31 @@ func village():
 	for i in range(1,330):
 		var pt=flecks[i]
 		prop(0,pt.x,pt.y,10+i%14)
-	for r in [Rect2(65,253,970,51),Rect2(276,190,48,84),Rect2(373,275,47,210),Rect2(777,185,44,112),Rect2(966,280,40,241),Rect2(866,477,123,44)]:
-		box(r.position.x,r.position.y,r.size.x,r.size.y,"dfb66e")
-	for i in 36:
-		var x=65+29*i
-		for y in [251,305]:
-			box(x,y+(i%4)-2,29,4,"b79755")
-			prop(0,x,y+6,15)
-	for i in 80:
-		box(80+(i*41)%930,256+(i*13)%43,6,3,"cc985e")
-	box(519,0,100,660,"edcf83")
-	box(526,0,86,660,"56c1b8")
-	box(532,0,74,660,"409fb1")
+	for layer in 3:
+		for road in roads:
+			var width=road[1]-layer*5
+			g.draw_polyline(road[0],Color(["b29354","d3a665","e3ba76"][layer]),width)
+	for stone in stones:
+		box(stone.x,stone.y,5,3,"bf9559")
+		box(stone.x,stone.y,4,1,"f5d593")
+	for y in range(0,660,5):
+		var x=569+bend(y)
+		box(x-51,y,102,5,"edcf83")
+		box(x-43,y,86,5,"56c1b8")
+		box(x-37,y,74,5,"409fb1")
 	for i in 72:
-		box(536+(i*37)%58,fmod(i*17+g.t*14,660),12,2,"a3e5d8")
+		var y=fmod(i*17+g.t*14,660)
+		box(536+bend(y)+(i*37)%58,y,12,2,"a3e5d8")
 	for i in 38:
 		for x in [518,618]:
 			var y=i*18
 			if y<239 or y>325:
-				prop(2,x+sin(y)*4,y+14,19+i%9)
-				if i%4==0: prop(1,x,y+11,30)
+				prop(2,x+bend(y)+sin(y)*4,y+14,19+i%9)
+				if i%4==0: prop(1,x+bend(y),y+11,30)
 	for i in 28:
 		var y=12+i*23
 		if y>228 and y<333: continue
-		var x=532 if i%2 else 605
+		var x=bend(y)+(532 if i%2 else 605)
 		for k in 4:
 			var base=Vector2(x+k*2-3,y)
 			var tip=base+Vector2(k*2-3+sin(g.t+i),-8-(i+k)%7)
@@ -247,7 +249,11 @@ func village():
 	for i in 3:
 		if g.race.active: continue
 		var p=g.npc(i)
-		person(p,i,abs(g.shift-clampf((g.d.hour-10)/8.0,0,1))>0.01)
+		var door=g.town.DOORS[i]
+		var close=door.distance_to(g.hero.position)<82
+		if close: label(door.x,door.y+23,"E • "+g.town.ROOMS[i])
+		if g.town.indoors(i): continue
+		person(p,i,g.town.moving[i])
 		label(p.x,p.y-47,g.PEOPLE[i])
 	if g.d.event==0:
 		for i in 160:
@@ -256,6 +262,8 @@ func village():
 func paint():
 	if g.d.zone:
 		region()
+	elif g.town.room>=0:
+		shop(g.town.room)
 	elif g.inside:
 		cabin()
 		furniture(g.d.decor)
@@ -457,7 +465,7 @@ func village_detail():
 		box(x-3,y-4,9,5,"fff6cd")
 		box(x-1,y-5,5,6,"ffb23a")
 	for i in 5:
-		var x=536+fmod(g.t*12+i*16,61)
+		var x=536+bend(169)+fmod(g.t*12+i*16,61)
 		var y=169+sin(g.t*2+i)*16
 		box(x,y,7,4,"246e8c")
 		box(x-3,y-1,3,6,"246e8c")
@@ -570,7 +578,136 @@ func lighting():
 			for i in 36:
 				var pos=Vector2(539+i*13%57+4*sin(i+g.t),i*47%660)
 				if pos.y<245 or pos.y>314:
-					light(pos,Vector2(16,2),Color(.75,.95,1,dusk*(.4+.35*sin(i+g.t*3))))
+					light(pos+Vector2(bend(pos.y),0),Vector2(16,2),Color(.75,.95,1,dusk*(.4+.35*sin(i+g.t*3))))
 	else:
 		return
 	light(g.hero.position-Vector2(0,21),Vector2(84,77),Color("ffdd8b47"))
+
+var roads=[]
+var stones=[]
+
+# O mesmo deslocamento guia a margem visível e os colisores da água.
+func bend(y):
+	if y<190: return roundi(29*sin((190-y)*.022))
+	if y>325: return roundi(9*sin((y-325)*.024))
+	return 0
+
+func build_roads():
+	road(46,[[48,312],[159,290],[248,262],[330,276],[448,294],[520,277],[620,277],[735,263],[839,283],[961,269],[1070,299]])
+	road(31,[[300,191],[303,233],[326,278],[366,351],[365,405],[397,435],[469,449],[478,519],[452,550],[394,544],[390,512]])
+	road(24,[[369,352],[314,330],[233,321],[151,349],[95,356]])
+	road(28,[[694,190],[721,234],[779,243],[802,203]])
+	road(32,[[805,241],[776,294],[766,367],[792,436],[808,505],[899,488],[987,507],[991,410],[971,337],[969,271]])
+	road(21,[[718,539],[760,539],[812,501]])
+	road(23,[[895,449],[896,495]])
+	road(19,[[473,207],[443,232],[449,286]])
+
+func road(width,points):
+	var curve=Curve2D.new()
+	var nodes=[]
+	for pair in points: nodes.append(Vector2(pair[0],pair[1]))
+	for i in nodes.size():
+		var tangent=(nodes[mini(i+1,nodes.size()-1)]-nodes[maxi(i-1,0)])*.14
+		curve.add_point(nodes[i],-tangent,tangent)
+	var line=curve.get_baked_points()
+	roads.append([line,width])
+	for i in range(1,line.size(),2):
+		var normal=(line[i]-line[i-1]).normalized().orthogonal()
+		stones.append(line[i]+normal*sin(i*7.1)*width*.42)
+
+func shop(i):
+	var tone=Color(["c67c47","439780","954457"][i])
+	box(1280,0,640,360,"101b29")
+	box(1398,64,404,245,"472e39")
+	for j in 14:
+		for k in 8:
+			var x=1415+k*46
+			var y=112+j*13
+			box(x,y,45,12,["ab6947","bf8051","965843"][(k*7+j*5)%3] if i<2 else ["6a6777","736f7f"][(k+j)%2])
+			box(x+1,y,43,1,"ffe4ac49")
+	box(1411,74,378,38,"623a38")
+	for x in range(1418,1774,40):
+		box(x,76,31,32,tone)
+		box(x,102,31,3,"f6c569")
+	shop_details(i)
+	for x in [1512,1627]:
+		box(x,78,36,27,"382e39")
+		box(x+3,81,30,21,"f2c07a" if g.d.hour>=17 else "a4dced")
+		box(x+16,79,4,25,"563841")
+		box(x,90,35,3,"563841")
+	box(1535,125,114,169,"ecc16b")
+	box(1538,128,108,163,tone)
+	for j in 12:
+		for x in [1543,1636]:
+			box(x,134+j*13,5,5,"ffdf8c")
+	sprite(INTERIOR,4,3,Vector2(1460,192),Vector2(74,82))
+	sprite(INTERIOR,3,3,Vector2(1590,225),Vector2(105,72))
+	sprite(INTERIOR,5,3,Vector2(1743,287),Vector2(60,68))
+	match i:
+		0:
+			sprite(INTERIOR,1,3,Vector2(1703,173),Vector2(106,74))
+			for k in 5:
+				box(1429+k*6,134-k*4,5,41,"d3995e")
+		1:
+			prop(4,1703,178,94)
+			for k in 4:
+				prop(k%2,1669+k*22,175,26)
+		2:
+			box(1659,129,91,44,"412339")
+			box(1662,132,85,37,"b35c4d")
+			sprite(INTERIOR,4,3,Vector2(1703,164),Vector2(72,74))
+			for x in [1667,1739]: prop(3,x,169,48)
+	if g.town.indoors(i):
+		person(Vector2(1700,201),i,false)
+		label(1700,143,g.PEOPLE[i])
+	else:
+		label(1700,184,"R • Rotina")
+	label(1460,114,"Esperar")
+	label(1590,169,g.town.DESKS[i])
+	label(1600,302,"Saída")
+
+func shop_details(i):
+	match i:
+		0:
+			# Toras empilhadas e aparas no chão da marcenaria.
+			for row in 4:
+				for col in (5-row):
+					var p=Vector2(1428+col*16+row*8,285-row*12)
+					box(p.x,p.y-13,24,11,"613320")
+					box(p.x,p.y-12,23,3,"b67239")
+					g.draw_circle(p,8,Color("522b22"))
+					g.draw_circle(p,6,Color("edbe78"))
+					g.draw_arc(p,3,0,5,8,Color("ac643a"))
+			for k in 45:
+				box(1434+k*37%95,205+k*13%46,4,2,"ebbf7f")
+			for x in [1420,1500,1610,1670,1760]:
+				box(x,69,11,46,"412939")
+				box(x+2,69,4,46,"ac6134")
+		1:
+			# Toldo listrado e caixotes de frutas.
+			for k in 24:
+				var color=Color("ffdf9c" if k%2 else "c04532")
+				box(1408+16*k,68,16,20,color)
+				g.draw_circle(Vector2(1416+16*k,88),8,color)
+			for k in 3:
+				var x=1422+k*33
+				box(x,264,31,27,"693e32")
+				for fruit in 8:
+					var p=Vector2(x+5+fruit%4*7,267-fruit/4*6)
+					g.draw_circle(p,5,Color(["bc413a","eda62a","82b647"][k]))
+					box(p.x-2,p.y-3,2,2,"ffe9b1")
+				for y in [271,279]:
+					box(x+2,y,27,6,"da934a")
+					box(x+2,y,27,1,"ffe499")
+		2:
+			for x in [1418,1574,1744]:
+				box(x,69,32,58,"612237")
+				box(x+3,70,26,54,"a3334a")
+				for k in 8: box(x+k*2,126+k,32-4*k,2,"a3334a")
+				box(x-3,68,38,4,"e6b769")
+				box(x+7,102,18,6,"f1bc55")
+				for k in 3:
+					box(x+7+k*7,94,4,9,"ffdb73")
+			for x in [1426,1504,1770]:
+				prop(3,x,289,67)
+				g.draw_circle(Vector2(x,249),14+sin(g.t*4),Color("ffb63836"))

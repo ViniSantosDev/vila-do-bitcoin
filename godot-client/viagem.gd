@@ -52,6 +52,9 @@ func route(key):
 		"album":
 			panel("Diário das fronteiras",f.SEASONS[f.season()]+" • dia %d/4\n" % (1+(d.day-1)%4)+f.season_note()+"\n\nPeixes %d/3 • prêmio de 100 sats\n" % d.album.size()+", ".join(d.album)+"\n\n"+f.goal())
 		"decor":
+			if g.town.room>=0:
+				g.message("Só é possível decorar sua casa e o terreno da vila.")
+				return
 			if d.zone:
 				g.message("Volte à vila para construir.")
 				return
