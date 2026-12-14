@@ -39,6 +39,19 @@ func run():
 	assert(ui.person==2 and ui.reaction)
 	# Cada lugar escolhe a trilha apropriada.
 	var score=v.score
+	score.update(.1,0,false,false,true,false,Vector2.ZERO,false)
+	assert(score.current==6)
+	score.update(.1,0,true,false,true,false,Vector2.ZERO,false)
+	assert(score.current==1)
+	score.update(.1,0,false,true,true,false,Vector2.ZERO,false)
+	assert(score.current==5)
+	v.choose("close")
+	v.journey.travel(1)
+	v.journey.route("Veio 1")
+	assert(v.tool=="minerar" and v.swing>0)
+	v.swing=0
+	v.journey.route("Veio 1")
+	assert(v.swing==0)
 	for zone in 4:
 		score.update(.1,zone,false,false,false,false,Vector2.ZERO,false)
 		assert(score.current==[0,2,3,4][zone])

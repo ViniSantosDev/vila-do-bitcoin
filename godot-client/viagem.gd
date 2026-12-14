@@ -86,16 +86,21 @@ func route(key):
 				prices.append("%s %d" % [f.LABELS[i],f.VALUES[d.zone][i]*n])
 			panel("Mercado • "+f.REGIONS[d.zone],"Preço por unidade\n"+"  •  ".join(prices)+"\n"+f.bag(),[["Vender os quatro produtos • +%d" % f.market(),"market"]])
 		"Capitã":
-			panel("Capitã • Porto Livre","“O farol apagou. Precisamos de metal para a torre e de comida para os marinheiros.”",[["Entregar 2 ovos e 2 minérios","port"]] if not d.port else [])
+			panel("Capitã • Porto Livre","Vê aquela luz? Ontem meu irmão entrou na baía guiado por ela. Obrigada." if d.port else "“O farol apagou. Precisamos de metal para a torre e de comida para os marinheiros.”",[["Entregar 2 ovos e 2 minérios","port"]] if not d.port else [])
 		"Prefeita":
-			panel("Prefeita • Serra da Prata","“A neve fechou o passo. Ajude a alimentar as famílias e terá nosso voto.”",[["Entregar 2 peixes e 1 leite","peak"]] if not d.peak else [])
+			panel("Prefeita • Serra da Prata","Tem sopa no fogão e lugar à mesa. A serra está com você." if d.peak else "“A neve fechou o passo. Ajude a alimentar as famílias e terá nosso voto.”",[["Entregar 2 peixes e 1 leite","peak"]] if not d.peak else [])
 		"Conselho":
 			if not d.port or not d.peak or d.charter:
 				panel("Conselho da vila",f.goal())
 			else:
 				panel("O destino da vila","Decisão permanente. Independência rejeita os decretos de cobrança. A Coroa oferece subsídio e preserva seus poderes.",[["Proclamar independência","Vila livre"],["Aceitar o subsídio do rei","Coroa"]])
 		_:
+			var ore_before=d.ore
 			var result=f.act(key)
+			if key in ["ore0","ore1","ore2"] and d.ore>ore_before:
+				g.tool="minerar"
+				g.swing=.64
+				g.facing=Vector2.LEFT if g.hero.position.x>sites()["Veio "+str(int(key.right(1))+1)].x else Vector2.RIGHT
 			if key in ["Vila livre","Coroa"]:
 				panel(key,result)
 			else:

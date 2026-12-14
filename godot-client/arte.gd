@@ -3,9 +3,19 @@ var root
 var g:
 	get: return root.get_ref()
 var flecks = []
+const LAMPS = [Vector2(185,205),Vector2(423,232),Vector2(492,311),Vector2(637,246),Vector2(870,234),Vector2(458,539)]
+var glow=GradientTexture2D.new()
 
 func init(node):
 	root = weakref(node)
+	glow.gradient=Gradient.new()
+	glow.gradient.offsets=PackedFloat32Array([0,.35,1])
+	glow.gradient.colors=PackedColorArray([Color.WHITE,Color(1,1,1,.48),Color(1,1,1,0)])
+	glow.fill=GradientTexture2D.FILL_RADIAL
+	glow.fill_from=Vector2(.5,.5)
+	glow.fill_to=Vector2(1,.5)
+	glow.width=128
+	glow.height=128
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 247
 	for i in 2600:
@@ -22,6 +32,7 @@ func label(x,y,s):
 const INTERIOR = preload("res://art/interior.webp")
 const FOREST = preload("res://art/bosque.webp")
 const PEOPLE = preload("res://art/moradores.webp")
+const ACTIONS = preload("res://art/acoes.webp")
 const STEPS = preload("res://art/passos.webp")
 const PROPS = preload("res://art/objetos.webp")
 
@@ -66,6 +77,25 @@ func person(p,index,moving,look=Vector2.DOWN):
 	if hero:
 		var row=1 if abs(look.x)>0.45 else (2 if look.y<0 else 0)
 		var frame=int(step)%4 if moving else 0
+		if g.front.fishing:
+			var cast=mini(3,int(g.front.clock*8))
+			sprite(ACTIONS,8+cast,4,p+Vector2(8,6-hop),Vector2(64,64))
+			if cast==3:
+				var hook=p+Vector2(29,1-hop)
+				g.draw_arc(hook,6+fmod(g.t*8,8),0,TAU,20,Color("dbffff9e"),1)
+			return
+		if g.swing>0 and g.tool in ["regar","minerar"]:
+			var phase=clampf(1-g.swing/0.64,0,1)
+			var water=g.tool=="regar"
+			var side=-1 if look.x<0 else 1
+			var action_frame=mini(3,int(phase*4))
+			sprite(ACTIONS,action_frame+(4 if water else 0),4,p+Vector2(4*side,6),Vector2(62,62),side<0)
+			var elapsed=phase-(.51 if water else .75)
+			if elapsed>0:
+				for j in 9:
+					var spark=p+Vector2(side*24+cos(j*4)*elapsed*57,-sin(elapsed*10)*(4+j))
+					box(spark.x,spark.y,2,3,"acfaff" if water else "ffd869")
+			return
 		if g.swing>0:
 			frame=1 if g.swing>0.21 else 3
 			hop+=sin(g.swing*7)*3
@@ -76,6 +106,16 @@ func person(p,index,moving,look=Vector2.DOWN):
 				var dust=p-look*(6+age*16)+Vector2((i-1)*5,-age*7)
 				g.draw_circle(dust,2.8-age*2,Color(1,0.87,0.59,0.55*(1-age)))
 	else:
+		var close=p.distance_to(g.hero.position)<62
+		if close and not moving:
+			var mood=["♫","!","!","★","?"][index]
+			if index==1 and g.d.event!=1: mood="♪"
+			if index==4 and g.d.peak: mood="★"
+			var bubble=p+Vector2(28,-31+sin(g.t*3)*2)
+			g.draw_circle(bubble,9,Color("30243c"))
+			g.draw_circle(bubble,8,Color("fff1be"))
+			g.draw_string(ThemeDB.fallback_font,bubble+Vector2(-4,4),mood,HORIZONTAL_ALIGNMENT_CENTER,8,12,Color("893d38"))
+			hop+=maxf(0,sin(g.t*4+index))*2
 		sprite(PEOPLE,index,3,p+Vector2(0,2-hop),Vector2(47,47),p.x>g.hero.position.x+12)
 
 func cabin():
@@ -144,6 +184,23 @@ func village():
 			if y<239 or y>325:
 				prop(2,x+sin(y)*4,y+14,19+i%9)
 				if i%4==0: prop(1,x,y+11,30)
+	for i in 28:
+		var y=12+i*23
+		if y>228 and y<333: continue
+		var x=532 if i%2 else 605
+		for k in 4:
+			var base=Vector2(x+k*2-3,y)
+			var tip=base+Vector2(k*2-3+sin(g.t+i),-8-(i+k)%7)
+			g.draw_line(base,tip,Color("346349"),2)
+			if k==1: box(tip.x,tip.y-4,3,6,"a75b2c")
+		var pad=x+(10+i%7)*(1 if i%2 else -1)
+		var bob=y+sin(g.t+i)*2
+		box(pad-6,bob,13,6,"226567")
+		box(pad-6,bob-2,13,5,"68b859")
+		box(pad-4,bob-3,7,2,"a9dc66")
+		if i%3==0:
+			box(pad-3,bob-6,6,5,"f78fa4")
+			box(pad-1,bob-7,3,4,"fff3d9")
 	for i in 14:
 		box(513+i*8,244,8,70,"713c32")
 		box(514+i*8,246,7,65,"d99351")
@@ -216,14 +273,7 @@ func paint():
 	person(p,5,g.hero.velocity.length()>0,g.facing)
 	if g.race.active:
 		cart(p,g.hero.velocity.length()>0)
-	if g.front.fishing:
-		var pole=p+Vector2(26,-58)
-		var hook=p+Vector2(58,5+sin(g.t*5)*2)
-		g.draw_line(p+Vector2(9,-15),pole,Color("754837"),3)
-		g.draw_line(pole,hook,Color("f9eed7"),1)
-		g.draw_arc(hook,6+fmod(g.t*8,8),0,TAU,20,Color("dbffff9e"),1)
-		box(hook.x-2,hook.y-4,5,6,"ff5735")
-	if g.swing>0:
+	if g.swing>0 and g.tool not in ["regar","minerar"] and not g.front.fishing:
 		var end = p+Vector2(31,-17).rotated(1.7-g.swing*5)
 		g.draw_line(p+Vector2(7,-14),end,Color("784632"),4)
 		box(end.x-6,end.y-5,12,10,"57cbea" if g.tool=="regar" else "dfd9bc")
@@ -360,7 +410,7 @@ func region():
 		for j in 3:
 			var p=g.front.SPOTS[1]["Veio "+str(j+1)]
 			box(x+p.x-22,p.y-15,44,20,"2b2638")
-			if not j in g.d.mined:
+			if j not in g.d.mined or (g.tool=="minerar" and g.swing>.16 and g.d.mined.back()==j):
 				g.draw_circle(Vector2(x+p.x,p.y-12),29,Color("ffa63227"))
 				prop(6,x+p.x,p.y+8,53)
 	else:
@@ -397,11 +447,8 @@ func village_detail():
 	for k in range(6):
 		box(258+k%2*9,299+k*7,11,5,"c79962")
 		box(260+k%2*9,299+k*7,8,2,"f7dc95")
-	for p in [Vector2(185,205),Vector2(423,232),Vector2(492,311),Vector2(637,246),Vector2(870,234),Vector2(458,539)]:
+	for p in LAMPS:
 		prop(3,p.x,p.y+3,57)
-		if g.d.hour>=16:
-			for j in range(4):
-				g.draw_circle(p+Vector2(0,-33),13+j*9,Color("ffcb5025"))
 	for i in 27:
 		var x=50+(i*127)%990
 		var y=105+(i*83)%456
@@ -488,3 +535,42 @@ func depth():
 		if p.y<anchor.y-52 and p.y>anchor.y-120 and abs(p.x-anchor.x)<69:
 			var i=[Vector2(300,211),Vector2(395,528),Vector2(800,208),Vector2(901,455)].find(anchor)
 			house(anchor.x,anchor.y,i,"",g.d.house if i==0 else 0)
+
+func light(pos,radius,color):
+	var center=g.get_canvas_transform()*pos
+	g.hud.draw_texture_rect(glow,Rect2(center-radius,radius*2),false,color)
+
+func lighting():
+	var dusk=clampf((g.d.hour-15)/4.0,0,1)
+	var pulse=sin(g.t*5)*3+sin(g.t*8)
+	if g.inside:
+		light(Vector2(1744,256),Vector2(126,102)+Vector2.ONE*pulse,Color("ffac4766"))
+		return
+	if g.d.zone==1:
+		g.hud.draw_rect(Rect2(0,0,640,360),Color("180e344a"))
+		for i in 3:
+			if i not in g.d.mined:
+				var p=Vector2(2700,-16)+g.front.SPOTS[1]["Veio "+str(i+1)]
+				light(p,Vector2.ONE*(76+pulse),Color("ffa43880"))
+		for j in 6:
+			light(Vector2(2755+87*j,215+sin(j*4)*33),Vector2(37,26),Color("f286ff66"))
+	elif dusk>0:
+		g.hud.draw_rect(Rect2(0,0,640,360),Color(.065,.06,.29,dusk*.52))
+		if g.d.zone==0:
+			for p in LAMPS:
+				light(p-Vector2(0,33),Vector2.ONE*(82+pulse),Color(1,.71,.25,.62*dusk))
+				light(p,Vector2(48,14),Color(1,.81,.35,.3*dusk))
+			for p in [Vector2(300,185),Vector2(395,503),Vector2(800,179),Vector2(901,427)]:
+				light(p,Vector2(89,67),Color(1,.65,.24,.42*dusk))
+			for i in 20:
+				var fly=Vector2(405+i*137%342+sin(i+g.t)*11,120+i*71%332+cos(i+g.t*.8)*9)
+				var tint=Color(1,.98,.42,dusk*(.5+.45*sin(g.t*2+i)))
+				light(fly,Vector2.ONE*9,tint*.5)
+				g.hud.draw_circle(g.get_canvas_transform()*fly,1.3,tint)
+			for i in 36:
+				var pos=Vector2(539+i*13%57+4*sin(i+g.t),i*47%660)
+				if pos.y<245 or pos.y>314:
+					light(pos,Vector2(16,2),Color(.75,.95,1,dusk*(.4+.35*sin(i+g.t*3))))
+	else:
+		return
+	light(g.hero.position-Vector2(0,21),Vector2(84,77),Color("ffdd8b47"))

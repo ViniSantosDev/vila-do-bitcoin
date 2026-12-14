@@ -259,12 +259,12 @@ func interact():
 		"Dormir":
 			panel("Encerrar o dia?", "Plantas regadas crescem durante a noite. A energia volta ao máximo.\n"+(game.note() if d.pending else ""),[["Dormir até amanhã","sleep"]])
 		"Bento":
-			panel("Bento   •   Carpintaria","Tenho móveis para entregar. Pode me ajudar com um turno?",[["Correio e provas de charrete","garagem"],["Trabalhar   −2 energia   +%d moedas" % (5*d.scale),"trabalho"]])
+			panel("Bento   •   Carpintaria","Essa tábua pode esperar. Vá descansar, que eu termino o armário." if d.energy<=1 else "Segura essa ponta pra mim? A última cadeira da encomenda ainda está sem pé.",[["Correio e provas de charrete","garagem"],["Trabalhar   −2 energia   +%d moedas" % (5*d.scale),"trabalho"]])
 		"Nina":
-			panel("Nina   •   Feira do rio","Trigo %d   •   Abóbora %d   •   100 sats = %d moedas\nA cotação fictícia muda diariamente. Pode cair." % [3*d.scale,5*d.scale,d.rate], [
+			panel("Nina   •   Feira do rio",("Remarquei o trigo duas vezes hoje. Como é que eu explico isso pra freguesia?" if d.event==1 else "Separei um canto da banca pra sua colheita.")+"\nTrigo %d   •   Abóbora %d   •   100 sats = %d moedas\nA cotação fictícia muda diariamente. Pode cair." % [3*d.scale,5*d.scale,d.rate], [
 				["Vender a colheita   +%d moedas" % game.sale(),"vender"],["Comprar semente   −%d" % d.scale,"semente"],["Guardar 100 sats   −%d" % d.rate,"guardar"],["Trocar 100 sats   +%d" % d.rate,"trocar"]])
 		"Duque":
-			panel("Duque   •   Decreto real",game.note(),[["Pagar %d moedas" % game.cost(),"pagar"],["Serviço comunitário   −2 energia","serviço"]] if d.pending else [])
+			panel("Duque   •   Decreto real",("A Coroa quer a parte dela. Em moedas ou no seu tempo." if d.pending else "Pode guardar a bolsa. Hoje o selo fica na gaveta.")+"\n"+game.note(),[["Pagar %d moedas" % game.cost(),"pagar"],["Serviço comunitário   −2 energia","serviço"]] if d.pending else [])
 		"Canteiro":
 			var bed = d.beds[slot]
 			if bed==null:
@@ -292,7 +292,7 @@ func do_action(action):
 	chime(660 if action!="regar" else 520)
 	if old_energy>d.energy:
 		tool = action
-		swing = 0.42
+		swing = 0.64 if tool=="regar" else 0.42
 	save_game()
 
 func audio_menu():
@@ -408,8 +408,7 @@ func button(i):
 
 func draw_hud():
 	var ink = Color("14323ced")
-	if d.hour>=16 and not inside:
-		hud.draw_rect(Rect2(0,0,640,360),Color(0.13,0.07,0.32,(d.hour-15)*0.065))
+	art.lighting()
 	hud.draw_rect(Rect2(10,9,620,30),ink)
 	hud.draw_rect(Rect2(10,38,620,2),Color("c49b5a"))
 	text_at(21,29,"DIA %02d   %02d:00     %s    •    Energia %d/%d" % [d.day,d.hour,game.HOMES[d.house],d.energy,game.capacity()])
