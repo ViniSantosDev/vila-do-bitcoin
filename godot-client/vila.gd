@@ -28,7 +28,8 @@ var duration = 0.0
 var swing = 0.0
 var tool = ""
 var audio = AudioStreamPlayer.new()
-var shift = 0.0
+var stock=StaticBody2D.new()
+var town=preload("res://bairros.gd").new()
 var art = Art.new()
 var presentation
 var score
@@ -47,10 +48,16 @@ func wall(pos, size, parent = null):
 
 func _ready():
 	get_tree().auto_accept_quit=false
+	stock.position=Vector2(1471,279)
+	add_child(stock)
+	wall(stock.position,Vector2(106,31),stock)
 	wall(Vector2.ZERO,Vector2(14,9),hero)
-	for r in [Rect2(0,0,1120,55),Rect2(0,606,1120,54),Rect2(0,0,48,660),Rect2(1072,0,48,660),Rect2(526,0,86,244),Rect2(526,314,86,346),Rect2(240,132,120,79),Rect2(335,460,120,68),Rect2(740,145,120,63),Rect2(841,388,120,67),Rect2(1390,64,420,48),Rect2(1390,297,420,35),Rect2(1390,80,25,222),Rect2(1785,80,25,222),Rect2(1430,120,62,68),Rect2(1660,125,89,48),Rect2(1540,186,105,39)]:
+	for r in [Rect2(0,0,1120,55),Rect2(0,606,1120,54),Rect2(0,0,48,660),Rect2(1072,0,48,660),Rect2(240,132,120,79),Rect2(335,460,120,68),Rect2(740,145,120,63),Rect2(841,388,120,67),Rect2(1390,64,420,48),Rect2(1390,297,420,35),Rect2(1390,80,25,222),Rect2(1785,80,25,222),Rect2(1430,120,62,68),Rect2(1660,125,89,48),Rect2(1540,186,105,39)]:
 		wall(r.get_center(),r.size)
 	wall(Vector2(1743,272),Vector2(51,24))
+	for y in range(0,660,10):
+		if y>=240 and y<310: continue
+		wall(Vector2(569+art.bend(y),y+5),Vector2(86,10))
 	for tree in TREES:
 		wall(tree,Vector2(24,15))
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -63,6 +70,7 @@ func _ready():
 		load_game()
 	add_child(audio)
 	d.merge(race.defaults())
+	town.update(d,0)
 	art.init(self)
 	score=preload("res://trilha.gd").new()
 	add_child(score)
@@ -72,7 +80,9 @@ func _ready():
 		if prefs.load("user://texto.cfg")==OK: presentation.quiet=prefs.get_value("text","instant",false)
 	find_near()
 
-func enter(room, pos):
+func enter(room, pos, shop=-1):
+	town.room=shop if room else -1
+	stock.collision_layer=1 if town.room in [0,1] else 0
 	inside = room
 	hero.position = pos
 	cam.limit_left = 1280 if room else 0
@@ -101,7 +111,7 @@ func save_game():
 		return
 	var file = FileAccess.open(SAVE+".tmp",FileAccess.WRITE)
 	if file:
-		file.store_var([d,inside,hero.position])
+		file.store_var([d,inside,hero.position,town.room])
 		file.close()
 		if DirAccess.rename_absolute(ProjectSettings.globalize_path(SAVE+".tmp"),ProjectSettings.globalize_path(SAVE)) == OK:
 			return
@@ -113,9 +123,13 @@ func load_game():
 	var file = FileAccess.open(SAVE,FileAccess.READ)
 	if file:
 		var saved = file.get_var()
-		if saved is Array and saved.size()==3 and saved[0] is Dictionary and saved[0].has_all(["day","house","energy","beds","coins","sats"]) and saved[2] is Vector2:
+		if saved is Array and saved.size() in [3,4] and saved[0] is Dictionary and saved[0].has_all(["day","house","energy","beds","coins","sats"]) and saved[2] is Vector2:
 			d.merge(saved[0],true)
-			enter(saved[1],saved[2])
+			var pos=saved[2]
+			if not saved[1] and not d.zone and (pos.y<245 or pos.y>305):
+				var river=569+art.bend(pos.y)
+				if abs(pos.x-river)<53: pos.x=river+(-54 if pos.x<river else 54)
+			enter(saved[1],pos,clampi(saved[3],-1,2) if saved.size()==4 else -1)
 
 func _notification(what):
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and race.active and title.is_empty():
@@ -128,18 +142,21 @@ func plot(i):
 	return Vector2(214+(i%3)*54,365+floori(i/3.0)*46)
 
 func npc(i):
-	return [Vector2(392,424),Vector2(800,239),Vector2(899,486)][i]+Vector2(shift*42-20,0)
+	return town.location(i)
 
 func find_near():
 	var sites = {"Entrar":Vector2(300,207),"Correio":Vector2(325,309)}
 	if d.zone:
 		sites=journey.sites()
+	elif town.room>=0:
+		sites=town.sites(self)
 	elif inside:
 		sites = {"Sair":Vector2(1600,289),"Dormir":Vector2(1461,189),"Reformar":Vector2(1700,175),"Diário":Vector2(1590,226)}
 	else:
 		sites.merge(journey.sites())
 		for i in 3:
-			sites[PEOPLE[i]] = npc(i)
+			sites[town.ROOMS[i]]=town.DOORS[i]
+			if not town.indoors(i): sites[PEOPLE[i]] = npc(i)
 		for i in 6:
 			sites[str(i)] = plot(i)
 	near = ""
@@ -160,7 +177,7 @@ func _physics_process(delta):
 		presentation.advance(delta)
 		score.update(delta,d.zone,inside,race.active,d.hour>=17,hero.velocity.length()>5,hero.position,not title.is_empty())
 		audio.volume_linear=0.0 if score.muted else score.effects_volume
-	shift = move_toward(shift,clampf((d.hour-10)/8.0,0,1),delta*0.55)
+	if title.is_empty(): town.update(d,delta)
 	duration -= delta
 	swing -= delta
 	var axis = Vector2.ZERO
@@ -246,10 +263,20 @@ func interact():
 	if near in front.SPOTS[d.zone] and not inside:
 		journey.route(near)
 		return
+	if near in town.ROOMS:
+		var index=town.ROOMS.find(near)
+		enter(true,Vector2(1600,266),index)
+		message(near+" • R mostra a rotina dos moradores")
+		return
+	if near in town.DESKS:
+		town.read_book(self)
+		return
 	match near:
+		"Banco de espera":
+			panel("Esperar aqui?","O relógio avança até o próximo turno. A espera não recupera energia.",[["Esperar até %dh" % town.HOURS[town.period(d.hour)+1],"wait"]] if d.hour<18 else [])
 		"Correio": garage()
 		"Entrar": enter(true,Vector2(1600,257))
-		"Sair": enter(false,Vector2(300,240))
+		"Sair": enter(false,town.DOORS[town.room]+Vector2(0,25) if town.room>=0 else Vector2(300,240))
 		"Diário": diary()
 		"Reformar":
 			if d.house<3:
@@ -305,6 +332,12 @@ func choose(action):
 		journey.route(action.substr(1))
 		return
 	match action:
+		"wait":
+			if d.hour<18:
+				d.hour=town.HOURS[town.period(d.hour)+1]
+				town.update(d,0)
+				save_game()
+				message("O relógio marcou %dh • R para localizar os moradores" % d.hour)
 		"settings": audio_menu()
 		"music","ambient","effects","instant":
 			if action=="instant":
@@ -337,7 +370,7 @@ func choose(action):
 		"quit":
 			exit_game()
 		"help":
-			panel("Guia da vila","WASD ou setas • Shift corre • E interage • C correio\nV fronteiras • I mochila • M guia • Esc volta\n\nOeste • curral   |   Norte • casa   |   Rio • pesca\nSul • horta e oficina de Bento\nLeste • feira e banco   |   Sul da feira • conselho\nSudeste • duque e impostos")
+			panel("Guia da vila","WASD ou setas • Shift corre • E interage • C correio\nV fronteiras • I mochila • M guia • R rotinas • Esc volta\n\nOeste • curral   |   Norte • casa   |   Rio • pesca\nSul • horta e oficina de Bento\nLeste • feira e banco   |   Sul da feira • conselho\nSudeste • duque e impostos")
 		"sleep":
 			game.sleep_day()
 			var overnight=front.dawn()
@@ -395,6 +428,7 @@ func _unhandled_input(e):
 			if not inside and not d.zone: garage()
 		KEY_E,KEY_SPACE: interact()
 		KEY_I,KEY_ESCAPE: diary()
+		KEY_R: town.agenda(self)
 		KEY_M: choose("help")
 
 func _draw():
@@ -413,9 +447,9 @@ func draw_hud():
 	hud.draw_rect(Rect2(10,38,620,2),Color("c49b5a"))
 	text_at(21,29,"DIA %02d   %02d:00     %s    •    Energia %d/%d" % [d.day,d.hour,game.HOMES[d.house],d.energy,game.capacity()])
 	text_at(432,29,"%d moedas    %d sats" % [d.coins,d.sats],14,"ffce68")
-	var hint = "WASD mover   Shift correr   E ação   C correio   I mochila   V viagens"
+	var hint = "WASD mover   Shift correr   E ação   C correio   I mochila   V viagens   R rotinas"
 	if d.day==1 and d.xp==0 and not inside and not d.zone:
-		hint = "V • Fronteiras    C • Corrida    WASD • Mover    E • Ação    M • Guia"
+		hint = "V • Fronteiras    C • Corrida    WASD • Mover    E • Ação    R • Rotinas"
 	if near!="":
 		hint = "[E]  "+near+"       [I]  Mochila       [V]  Viagens"
 	if duration>0:
@@ -436,7 +470,7 @@ func draw_hud():
 		text_at(462,60,"Decreto • "+game.EVENTS[d.event],12)
 	if not race.active:
 		hud.draw_rect(Rect2(10,42,256,21),ink)
-		text_at(16,57,"%s  •  %s  •  Fome %d/3" % [front.REGIONS[d.zone],front.SEASONS[front.season()],3-d.hunger],11)
+		text_at(16,57,"%s  •  %s  •  Fome %d/3" % [town.ROOMS[town.room] if town.room>=0 else front.REGIONS[d.zone],front.SEASONS[front.season()],3-d.hunger],11)
 	if front.fishing:
 		hud.draw_rect(Rect2(110,236,420,76),ink)
 		text_at(130,257,"Pesca  •  E na faixa verde     %.1f s" % (6-front.clock))

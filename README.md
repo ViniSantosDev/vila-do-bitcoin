@@ -56,13 +56,14 @@ Para testar, use `node src/test/safra.test.mjs` com Node 24. A simulação cobre
 
 ## Cliente nativo em Godot
 
-Abra `godot-client/project.godot` no Godot 4.7.2 padrão e pressione F5. O primeiro capítulo para desktop roda offline. Veja [controles e roteiro](godot-client/LEIA-ME.txt). A posição dos moradores muda com a hora. O tempo avança ao gastar energia, e dormir sorteia o próximo evento. A economia e o salvamento são independentes da versão web.
+Abra `godot-client/project.godot` no Godot 4.7.2 padrão e pressione F5. O primeiro capítulo para desktop roda offline. Veja [controles e roteiro](godot-client/LEIA-ME.txt). Use **R** para ver os destinos de Bento, Nina e Duque. Os turnos começam às 6h, 10h, 14h e 18h. Na última etapa eles voltam a pé para a carpintaria, a feira e o salão da Coroa. Use **E** junto à porta. A poltrona avança o relógio até o próximo turno, a mesa abre o livro local e a ponta do tapete leva de volta à rua. Gastar energia também avança o tempo. Dormir sorteia o próximo evento. A economia e o salvamento são independentes da versão web.
 
 Com o Godot no PATH, execute dentro de `godot-client`:
 
 ```sh
 godot --headless --editor --quit
 godot --headless --script tests/jornada.gd -- --test
+godot --headless --script tests/bairros.gd -- --test
 mkdir -p build/windows build/linux
 godot --headless --export-release Windows
 godot --headless --export-release Linux

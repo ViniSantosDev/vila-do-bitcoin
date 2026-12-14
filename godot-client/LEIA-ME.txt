@@ -12,10 +12,10 @@ I abre a mochila e permite salvar e sair. M abre o guia.
 Primeiro dia
 1. Caminhe para baixo até um canteiro. Use E, escolha trigo e confirme.
 2. Use E outra vez para regar. Repita em mais um canteiro.
-3. Procure Bento perto da oficina, abaixo e à direita da horta. Trabalhe.
+3. Use R para localizar Bento. Trabalhe.
 4. Entre pela porta da cabana ao norte e use a cama à esquerda.
 5. Leia o boletim. Saia pela parte inferior do quarto e colha com E.
-6. Atravesse a ponte para vender a Nina. O duque fica ao sul da feira.
+6. Atravesse a ponte para vender a Nina. R também localiza o Duque.
 7. Use a bancada à direita da cama para reformar a casa.
 
 Objetivo • chegue ao Solar e guarde 1.000 sats. Todos os valores são fictícios.
@@ -60,3 +60,11 @@ PgUp volta ao texto anterior. Enter ou E confirma a opção selecionada.
 F8 silencia tudo. F9 abre os volumes de música, ambiente e efeitos.
 A opção de texto instantâneo também fica em F9. O ajuste é salvo à parte
 da jornada. Ao receber uma atualização, preserve jornada.save.
+
+Rotina dos moradores
+Use R para consultar os destinos de Bento, Nina e Duque. Os turnos começam
+às 6h, 10h, 14h e 18h. O relógio avança quando você realiza tarefas.
+A partir das 18h, procure cada morador dentro do seu estabelecimento.
+Entre com E na porta da carpintaria ao sul da horta, da feira a leste
+da ponte ou do salão da Coroa a sudeste. Consulte o livro central ou
+espere o próximo turno na poltrona à esquerda. Saia pela ponta do tapete.
